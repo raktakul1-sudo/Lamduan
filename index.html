@@ -360,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v25';
+const APP_V = 'v26';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -705,6 +705,7 @@ window.addEventListener('resize', () => { if (running) placeFrame(); });
 async function closeScan() {
   $('scan').classList.add('hide'); $('res').className = '';
   if (pend1) { const p = pend1; pend1 = null; savePending(p, '', true); } // photo taken but no barcode scanned
+  if (pendCode) { const c = pendCode; pendCode = null; quickAdd(c, find(c), true); } // code scanned but no photo
   clearInterval(rotTimer);
   if (running) { running = false; try { await qr.stop(); } catch (e) {} }
   torch = false; $('torchB').classList.remove('on');
@@ -734,9 +735,17 @@ function onCode(text) {
   beep();
   if (scanMode === 'check') return showRes(c, hit);
   if (scanMode === 'add') {
-    // step 2: join this code to the photo; either way the item is saved at once, so the camera closes
-    if (pend1) { const p = pend1; pend1 = null; savePending(p, c); } else quickAdd(c, hit);
-    setTimeout(() => { if (scanMode === 'add' && !pend1) closeScan(); }, 900);
+    // photo already taken: join this code to it, save, close
+    if (pend1) {
+      const p = pend1; pend1 = null; savePending(p, c);
+      setTimeout(() => { if (scanMode === 'add' && !pend1) closeScan(); }, 900);
+      return;
+    }
+    // no photo yet (barcode seen first, often by accident): keep the code and wait for the photo
+    if (hit) { cardKey = 'c' + c; return itemCard(cardKey, hit, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ'); }
+    pendCode = c; cardKey = 'k' + c; setStep(3);
+    card(cardKey, `<div class="rTop"><div><div class="rN">✓ ได้รหัส ${esc(c)}</div><div class="rS">หันหน้าสินค้าเข้ากล้อง แล้วกดถ่าย จะบันทึกพร้อมกัน</div></div></div>
+      <div class="rBt"><button data-nopic>ไม่ต้องมีรูป — บันทึกเลย</button></div>`);
     return;
   }
   closeScan();
@@ -771,7 +780,10 @@ function itemCard(key, it, msg, loading) {
     ${hasPrice(it.price) ? `<div class="rP" style="font-size:40px">${money(it.price)}<small>บาท</small></div>` : ''}
     <div class="rBt"><button class="pri" data-edit="${esc(it.id)}">✏ ${hasPrice(it.price) ? 'แก้ไข' : 'ใส่ราคา / แก้ไข'}</button>${scanMode === 'add' ? '<button data-done>✓ เสร็จ ปิดกล้อง</button>' : ''}</div>`);
 }
-$('res').addEventListener('click', e => { if (e.target.closest('[data-done]')) closeScan(); });
+$('res').addEventListener('click', e => {
+  if (e.target.closest('[data-done]')) closeScan();
+  if (e.target.closest('[data-nopic]') && pendCode) closeScan(); // closing saves the code without a photo
+});
 $('res').addEventListener('click', e => {
   const b = e.target.closest('[data-edit]'); if (!b) return;
   const it = items.find(x => x.id === b.dataset.edit); if (!it) return;
@@ -837,10 +849,13 @@ async function quickAdd(code, hit) {
 }
 /* step 1: 📸 product photo (AI starts reading at once) → step 2: aim at the barcode, it is picked up live and joined to the photo */
 let pend1 = null;
+/* 1 = photo first · 2 = photo taken, waiting for barcode · 3 = barcode seen first, waiting for photo */
+let pendCode = null;
 function setStep(n) {
-  $('scanTitle').innerHTML = n === 1 ? '<span class="stp">1</span> ถ่ายหน้าสินค้า' : '<span class="stp">2</span> เล็งบาร์โค้ด / QR';
-  hint(n === 1 ? 'หันหน้าสินค้าเข้ากล้อง แตะจอหรือปุ่มกลมเพื่อถ่าย' : 'พลิกสินค้า เล็งบาร์โค้ด ระบบจับเอง ไม่ต้องกด');
-  $('photoL').innerHTML = n === 1 ? 'ขั้นที่ 1<br>ถ่ายหน้าสินค้า' : 'ขั้นที่ 2<br>เล็งบาร์โค้ด';
+  if (n === 1) pendCode = null;
+  $('scanTitle').innerHTML = n === 2 ? '<span class="stp">2</span> เล็งบาร์โค้ด / QR' : '<span class="stp">' + (n === 3 ? 2 : 1) + '</span> ถ่ายหน้าสินค้า';
+  hint(n === 1 ? 'หันหน้าสินค้าเข้ากล้อง แตะจอหรือปุ่มกลมเพื่อถ่าย' : n === 2 ? 'พลิกสินค้า เล็งบาร์โค้ด ระบบจับเอง ไม่ต้องกด' : 'ได้รหัสแล้ว — หันหน้าสินค้า แล้วกดถ่าย');
+  $('photoL').innerHTML = n === 2 ? 'ขั้นที่ 2<br>เล็งบาร์โค้ด' : 'ถ่ายหน้าสินค้า';
   if (running) setZoom(n === 2);
 }
 function shot() {
@@ -850,8 +865,14 @@ function shot() {
   const sn = $('snap'); sn.classList.remove('go'); void sn.offsetWidth; sn.classList.add('go');
   if (pend1) { const old = pend1; pend1 = null; savePending(old, '', true); } // previous photo had no barcode
   const key = 's' + Date.now(), thumb = shrink(cv, 96, .7, true);
-  pend1 = {key, thumb, aiP: call('aiRead', shrink(cv, 1280, .82).split(',')[1], '').catch(e => ({error: e.message}))};
-  cardKey = key; lastCode = ''; setStep(2);
+  const p = {key, thumb, aiP: call('aiRead', shrink(cv, 1280, .82).split(',')[1], pendCode || '').catch(e => ({error: e.message}))};
+  cardKey = key; lastCode = '';
+  if (pendCode) { // barcode was read first: photo completes the item → save and close
+    const c = pendCode; pendCode = null; savePending(p, c);
+    setTimeout(() => { if (scanMode === 'add' && !pend1) closeScan(); }, 700);
+    return;
+  }
+  pend1 = p; setStep(2);
   card(key, `<div class="rTop"><div class="th" style="background-image:url('${thumb}')"></div>
     <div><div class="rN">✓ ได้รูปแล้ว</div><div class="rS"><b>ขั้นที่ 2:</b> เล็งบาร์โค้ด / QR ของชิ้นนี้ ระบบจับเอง</div></div></div>
     <div class="rBt"><button data-nocode="${key}">ไม่มีบาร์โค้ด — บันทึกเลย</button></div>`);
