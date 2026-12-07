@@ -68,6 +68,7 @@ button{cursor:pointer;border:0;background:none}
 #addBar #photoB{background:var(--y)}
 #addBar span{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px}
 #scan.adding #scanHint{bottom:calc(92px + env(safe-area-inset-bottom))}
+#scan.adding #res{bottom:calc(86px + env(safe-area-inset-bottom))}
 /* sheet */
 .dim{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -144,7 +145,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
   <div id="scanMsg" class="hide"></div>
   <div id="res"></div>
   <div id="addBar" class="hide">
-    <button id="photoB">📸 ถ่ายรูปฉลาก<span>ไม่มีบาร์โค้ด ให้ AI อ่าน</span></button>
+    <button id="photoB">📸 ถ่ายรูปสินค้า<span>ไม่มีบาร์โค้ด · AI อ่านแล้วบันทึกเลย</span></button>
     <button id="manualB">⌨ พิมพ์เอง<span>กรอกข้อมูลเอง</span></button>
   </div>
 </div>
@@ -334,7 +335,8 @@ function beep() {
 }
 async function openScan(mode) {
   scanMode = mode;
-  $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : mode === 'add' ? 'สแกนสินค้าที่จะเพิ่ม' : 'สแกนรหัส';
+  $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : mode === 'add' ? 'เพิ่มสินค้า' : 'สแกนรหัส';
+  $('scanHint').textContent = mode === 'add' ? 'เล็งบาร์โค้ด/QR = บันทึกทันที · ไม่มีบาร์โค้ด กด 📸' : 'เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ';
   $('addBar').classList.toggle('hide', mode !== 'add');
   $('scan').classList.toggle('adding', mode === 'add');
   $('res').className = ''; $('scanMsg').classList.add('hide');
@@ -377,7 +379,7 @@ $('torchB').onclick = async () => {
 };
 $('scanX').onclick = closeScan;
 $('manualB').onclick = () => { closeScan(); openForm(null, {}); };
-$('photoB').onclick = () => { closeScan(); openForm(null, {}, true); $('aiB').click(); }; // opens the camera for the label photo right away
+$('photoB').onclick = shot;
 
 function onCode(text) {
   const c = String(text || '').trim();
@@ -390,10 +392,100 @@ function onCode(text) {
   lastCode = c; lastAt = now; pend = '';
   beep();
   if (scanMode === 'check') return showRes(c, hit);
+  if (scanMode === 'add') return quickAdd(c, hit);
   closeScan();
-  if (scanMode === 'fill') { $('f_code').value = c; codeChanged(true); return; }
-  if (hit) { toast('มีสินค้านี้แล้ว — แก้ไขได้เลย'); openForm(hit); }
-  else openForm(null, {code: c});
+  $('f_code').value = c; codeChanged(true);
+}
+
+/* ---------- quick add: barcode = save at once, 📸 = AI reads the live frame ---------- */
+let cardKey = '';
+const working = new Set();
+function grabFrame() {
+  const v = document.querySelector('#reader video');
+  if (!v || !v.videoWidth) return null;
+  const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v, 0, 0);
+  return c;
+}
+function upsert(it) {
+  const i = items.findIndex(x => x.id === it.id);
+  if (i >= 0) items[i] = it; else items.unshift(it);
+  setItems(items);
+}
+function card(key, html) {
+  if (key !== cardKey) return;
+  const r = $('res'); r.innerHTML = html;
+  r.className = 'show'; void r.offsetWidth; r.className = 'show flash';
+}
+const spinDark = '<span class="spin" style="border-color:#0002;border-top-color:#333"></span>';
+function itemCard(key, it, msg, loading) {
+  card(key, `<div class="rTop">${it.thumb ? `<div class="th" style="background-image:url('${esc(it.thumb)}')"></div>` : ''}
+    <div style="min-width:0"><div class="rN">${esc(it.name || (loading ? 'กำลังหาชื่อสินค้า…' : '(ยังไม่มีชื่อ)'))}</div>
+    <div class="rS">${loading ? spinDark : ''}${esc(msg)}${it.code ? ' · ' + esc(it.code) : ''}</div></div></div>
+    ${hasPrice(it.price) ? `<div class="rP" style="font-size:40px">${money(it.price)}<small>บาท</small></div>` : ''}
+    <div class="rBt"><button class="pri" data-edit="${esc(it.id)}">✏ ${hasPrice(it.price) ? 'แก้ไข' : 'ใส่ราคา / แก้ไข'}</button></div>`);
+}
+$('res').addEventListener('click', e => {
+  const b = e.target.closest('[data-edit]'); if (!b) return;
+  const it = items.find(x => x.id === b.dataset.edit); if (!it) return;
+  closeScan(); openForm(it);
+});
+async function enrich(rec, cv) {
+  const [off, ai] = await Promise.all([
+    rec.code ? call('lookup', rec.code).catch(() => null) : null,
+    info.hasKey && cv ? call('aiRead', shrink(cv, 1280, .82).split(',')[1], rec.code).catch(() => null) : null]);
+  const g = ai && !ai.error ? ai : {}, u = Object.assign({}, rec);
+  ['name', 'brand', 'size'].forEach(k => { if (!u[k]) u[k] = String(g[k] || '').trim() || (off && off[k]) || ''; });
+  if (!u.category) u.category = String(g.category || '').trim();
+  if (!u.marketPrice) u.marketPrice = String(g.marketPrice || '').trim();
+  return u;
+}
+async function quickAdd(code, hit) {
+  if (working.has(code)) return;
+  const key = 'c' + code; cardKey = key;
+  if (hit) return itemCard(key, hit, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ');
+  working.add(code);
+  const cv = grabFrame();
+  card(key, `<div class="rN">${spinDark}กำลังบันทึก…</div><div class="rS">${esc(code)}</div>`);
+  try {
+    const r = await call('save', {code, name: '', thumb: cv ? shrink(cv, 96, .7, true) : ''});
+    if (r.dup) { upsert(r.dup); return itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ'); }
+    upsert(r.item);
+    itemCard(key, r.item, '✓ บันทึกแล้ว', true);
+    const u = await enrich(r.item, cv);
+    if (u.name || u.brand || u.size) {
+      const r2 = await call('save', u);
+      if (r2.item) { upsert(r2.item); itemCard(key, r2.item, '✓ บันทึกแล้ว'); return; }
+    }
+    itemCard(key, r.item, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ กด 📸 ถ่ายฉลากหรือใส่เอง');
+  } catch (e) {
+    card(key, `<div class="rN" style="color:var(--red)">บันทึกไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
+  } finally { working.delete(code); }
+}
+async function shot() {
+  if (!running) return;
+  if (!info.hasKey) { toast('ใส่ Gemini key ใน ⚙ ตั้งค่า ก่อน'); return; }
+  const cv = grabFrame(); if (!cv) return;
+  beep();
+  const key = 's' + Date.now(); cardKey = key;
+  const thumb = shrink(cv, 96, .7, true);
+  card(key, `<div class="rTop"><div class="th" style="background-image:url('${thumb}')"></div><div><div class="rN">${spinDark}AI กำลังอ่านฉลาก…</div><div class="rS">เล็งชิ้นต่อไปได้เลย</div></div></div>`);
+  try {
+    const ai = await call('aiRead', shrink(cv, 1280, .82).split(',')[1], '');
+    if (!ai || ai.error || !String(ai.name || '').trim()) {
+      return card(key, `<div class="rN">อ่านชื่อไม่ออก</div><div class="rS">${ai && /429/.test(ai.error || '') ? 'AI ใช้งานถี่เกินไป รอสักครู่' : 'ถ่ายใกล้ๆ ให้เห็นชื่อสินค้าชัดๆ แล้วกด 📸 อีกครั้ง'}</div>`);
+    }
+    const rc = String(ai.code || '').replace(/\D/g, ''), code = rc.length >= 8 && validEan(rc) ? rc : '';
+    const o = {code, thumb};
+    ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => o[k] = String(ai[k] || '').trim());
+    const d = code ? find(code) : items.find(x => !x.code && norm(x.name) === norm(o.name) && norm(x.size) === norm(o.size));
+    if (d) return itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ');
+    const r = await call('save', o);
+    if (r.dup) { upsert(r.dup); return itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ'); }
+    upsert(r.item); itemCard(key, r.item, '✓ บันทึกแล้ว');
+  } catch (e) {
+    card(key, `<div class="rN" style="color:var(--red)">ไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
+  }
 }
 function showRes(c, it) {
   const r = $('res');
@@ -453,7 +545,7 @@ $('f_code').addEventListener('change', () => codeChanged(true));
 $('aiB').onclick = () => { if (!info.hasKey) { toast('ใส่ Gemini key ในหน้าตั้งค่าก่อน'); openSet(); return; } $('fileI').click(); };
 function loadImg(file) { return new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { ok(i); URL.revokeObjectURL(u); }; i.onerror = no; i.src = u; }); }
 function shrink(img, max, q, square) {
-  let w = img.naturalWidth, h = img.naturalHeight, sx = 0, sy = 0, sw = w, sh = h;
+  let w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, sx = 0, sy = 0, sw = w, sh = h;
   if (square) { const m = Math.min(w, h); sx = (w - m) / 2; sy = (h - m) / 2; sw = sh = m; w = h = max; }
   else { const s = Math.min(1, max / Math.max(w, h)); w = Math.round(w * s); h = Math.round(h * s); }
   const c = document.createElement('canvas'); c.width = w; c.height = h;
