@@ -351,7 +351,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v19';
+const APP_V = 'v20';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -1090,7 +1090,22 @@ $('impI').onchange = async e => {
 /* ================= start ================= */
 $('checkB').onclick = () => openScan('check');
 $('addB').onclick = () => openScan('add');
-$('syncB').onclick = () => sync(true);
+$('syncB').onclick = () => { sync(true); checkUpdate(); };
+/* phone browsers keep the old page: ask GitHub (bypassing every cache) for the live version and reload if newer */
+async function checkUpdate() {
+  try {
+    const r = await fetch(location.pathname + '?nc=' + Date.now(), {cache: 'no-store'});
+    const m = (await r.text()).match(/APP_V\s*=\s*'v(\d+)'/);
+    const live = m ? +m[1] : 0, mine = +APP_V.slice(1);
+    if (live > mine && $('scan').classList.contains('hide') && sessionStorage.getItem('upd') !== String(live)) {
+      sessionStorage.setItem('upd', live); // once per version, never a reload loop
+      toast('กำลังอัปเดตเป็น v' + live + '…');
+      setTimeout(() => location.replace(location.pathname + '?v=' + live), 600);
+    }
+  } catch (e) {}
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
 applySettings();
 $('verP').textContent = $('verH').textContent = $('verS').textContent = APP_V;
