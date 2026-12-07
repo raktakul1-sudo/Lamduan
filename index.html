@@ -358,6 +358,7 @@ async function openScan(mode) {
       videoConstraints: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}
     }), onCode, () => {});
     running = true;
+    startRot();
     try { await qr.applyVideoConstraints({advanced: [{focusMode: 'continuous'}]}); } catch (e) {}
     let torchOk = false;
     try { torchOk = !!qr.getRunningTrackCapabilities().torch; } catch (e) {}
@@ -369,10 +370,45 @@ async function openScan(mode) {
       : 'เปิดกล้องไม่ได้<br><small>' + esc(m) + '</small>');
   }
 }
+/* iPhone has no built-in BarcodeDetector and the fallback reader only reads bars standing upright:
+   a second reader looks at the frame turned 90°, so a sideways barcode is read too */
+let rotTimer = null, zx = null;
+function loadZX() {
+  return window.ZXing ? Promise.resolve() : new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
+    s.onload = ok; s.onerror = no; document.head.appendChild(s);
+  });
+}
+async function startRot() {
+  if ('BarcodeDetector' in window) return;
+  try { await loadZX(); } catch (e) { return; }
+  if (!zx) {
+    const F = ZXing.BarcodeFormat, h = new Map();
+    h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39]);
+    zx = new ZXing.MultiFormatReader(); zx.setHints(h);
+  }
+  const cv = document.createElement('canvas');
+  clearInterval(rotTimer);
+  rotTimer = setInterval(() => {
+    if (!running) return;
+    const v = document.querySelector('#reader video');
+    if (!v || !v.videoWidth) return;
+    const s = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
+    const w = Math.round(v.videoWidth * s), h = Math.round(v.videoHeight * s);
+    cv.width = h; cv.height = w;
+    const g = cv.getContext('2d');
+    g.setTransform(0, 1, -1, 0, h, 0); g.drawImage(v, 0, 0, w, h); g.setTransform(1, 0, 0, 1, 0, 0);
+    try {
+      const r = zx.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv))));
+      if (r) onCode(r.getText());
+    } catch (e) {}
+  }, 300);
+}
 function scanErr(h) { const m = $('scanMsg'); m.innerHTML = h; m.classList.remove('hide'); }
 async function closeScan() {
   $('scan').classList.add('hide'); $('res').className = '';
   if (pend1) { const p = pend1; pend1 = null; savePending(p, '', true); } // photo taken but no barcode scanned
+  clearInterval(rotTimer);
   if (running) { running = false; try { await qr.stop(); } catch (e) {} }
   torch = false;
 }
