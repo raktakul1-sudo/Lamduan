@@ -351,7 +351,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v21';
+const APP_V = 'v22';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -1106,7 +1106,9 @@ async function checkUpdate() {
   } catch (e) {}
 }
 checkUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+// back in the app: newest page + newest items (e.g. added on the computer); while open: check every minute
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdate(); sync(); } });
+setInterval(() => { if (!document.hidden) checkUpdate(); }, 60000);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
 applySettings();
 $('verP').textContent = $('verH').textContent = $('verS').textContent = APP_V;
