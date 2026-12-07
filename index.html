@@ -360,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v27';
+const APP_V = 'v28';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -1103,7 +1103,7 @@ $('setB').onclick = openSet;
 $('keySave').onclick = async () => {
   const k = $('keyI').value.replace(/\s+/g, ''); if (!k) { toast('วางคีย์ก่อน'); return; }
   const bad = m => { $('keyS').innerHTML = '<b style="color:var(--red)">✗ ' + m + '</b>'; };
-  if (!/^AIza/.test(k)) return bad('นี่ไม่ใช่คีย์ — คีย์ต้องขึ้นต้นด้วย AIza (ในหน้า AI Studio กดปุ่มคัดลอกข้างคีย์)');
+  if (k.length < 30) return bad('สั้นเกินไป ไม่น่าใช่คีย์ — ในหน้า AI Studio กดปุ่มคัดลอกข้างคีย์');
   busy(true, 'กำลังลองคีย์กับ Google…');
   try {
     // ask Google directly whether the key works before storing it
