@@ -227,7 +227,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = '7 ธ.ค. 22:45';
+const APP_V = 'v14';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -796,7 +796,7 @@ $('addB').onclick = () => openScan('add');
 $('syncB').onclick = () => sync(true);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
 applySettings();
-$('verP').textContent = $('verH').textContent = 'เวอร์ชัน ' + APP_V;
+$('verP').textContent = $('verH').textContent = APP_V;
 call('info').then(i => { info = i; if (i.settings && Object.keys(i.settings).length) setS(i.settings); }).catch(() => {});
 sync();
 </script>
