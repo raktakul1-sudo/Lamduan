@@ -360,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v26';
+const APP_V = 'v27';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -1091,14 +1091,35 @@ function openSet() {
   $('sBeep').checked = S.beep; $('sVibe').checked = S.vibe; $('sCost').checked = S.showCost; $('sCats').value = S.cats;
   drawPick();
   $('keyI').value = '';
-  $('keyS').textContent = info.hasKey ? '✓ ใส่คีย์ไว้แล้ว (ใส่ใหม่เพื่อเปลี่ยน)' : 'ยังไม่ได้ใส่คีย์';
+  $('keyS').textContent = info.hasKey ? 'กำลังเช็กคีย์…' : 'ยังไม่ได้ใส่คีย์';
+  if (info.hasKey) call('aiRead', 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', '')
+    .then(r => { if ($('keyS').textContent === 'กำลังเช็กคีย์…') $('keyS').innerHTML = r && r.error && /http40[0-3]/.test(r.error)
+      ? '<b style="color:var(--red)">✗ คีย์ที่ใส่ไว้ใช้ไม่ได้ — ' + esc(aiErr(r).replace(/^AI: /, '')) + '</b>'
+      : '<b style="color:var(--grn)">✓ คีย์ใช้ได้</b> (ใส่ใหม่เพื่อเปลี่ยน)'; })
+    .catch(() => { $('keyS').textContent = '✓ ใส่คีย์ไว้แล้ว (ใส่ใหม่เพื่อเปลี่ยน)'; });
   $('setD').classList.remove('hide');
 }
 $('setB').onclick = openSet;
 $('keySave').onclick = async () => {
-  const k = $('keyI').value.trim(); if (!k) { toast('วางคีย์ก่อน'); return; }
-  busy(true, 'บันทึกคีย์…');
-  try { info.hasKey = await call('setKey', k); openSet(); toast('✓ บันทึกคีย์แล้ว'); } catch (e) { toast('ไม่สำเร็จ: ' + e.message); } finally { busy(false); }
+  const k = $('keyI').value.replace(/\s+/g, ''); if (!k) { toast('วางคีย์ก่อน'); return; }
+  const bad = m => { $('keyS').innerHTML = '<b style="color:var(--red)">✗ ' + m + '</b>'; };
+  if (!/^AIza/.test(k)) return bad('นี่ไม่ใช่คีย์ — คีย์ต้องขึ้นต้นด้วย AIza (ในหน้า AI Studio กดปุ่มคัดลอกข้างคีย์)');
+  busy(true, 'กำลังลองคีย์กับ Google…');
+  try {
+    // ask Google directly whether the key works before storing it
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=1', {headers: {'x-goog-api-key': k}});
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}));
+      const m = String(j.error && j.error.message || r.status);
+      return bad(/not valid|API_KEY_INVALID/i.test(m) ? 'Google บอกว่าคีย์นี้ใช้ไม่ได้ — สร้างคีย์ใหม่แล้วคัดลอกให้ครบ'
+        : /disabled|not been used|PERMISSION/i.test(m) ? 'คีย์นี้ยังไม่ได้เปิดใช้ Gemini — สร้างคีย์ในหน้า aistudio.google.com/apikey'
+        : 'Google ตอบว่า: ' + esc(m));
+    }
+    busy(true, 'บันทึกคีย์…');
+    info.hasKey = await call('setKey', k); openSet();
+    $('keyS').innerHTML = '<b style="color:var(--grn)">✓ คีย์ใช้ได้ บันทึกแล้ว — AI พร้อมทำงาน</b>';
+    toast('✓ คีย์ใช้ได้ บันทึกแล้ว');
+  } catch (e) { bad('ไม่สำเร็จ: ' + esc(e.message)); } finally { busy(false); }
 };
 $('sheetB').onclick = () => { if (info.sheetUrl) window.open(info.sheetUrl, '_blank'); };
 
