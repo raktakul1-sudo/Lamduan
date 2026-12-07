@@ -34,14 +34,25 @@ button:active{opacity:.75}
 .srch input::placeholder{color:#8a8a93}
 #qx{width:22px;height:22px;border-radius:50%;background:#b9b9c2;color:#fff;font-size:14px;line-height:22px}
 /* home actions */
-main{padding:4px 16px 40px}
+main{padding:4px 16px calc(110px + env(safe-area-inset-bottom))}
+/* thumb dock: the two main actions always at the bottom; add on the right for the right thumb */
+#dock{position:fixed;left:0;right:0;bottom:0;z-index:9;display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px 14px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(#f6f6f800,var(--bg) 30%)}
+#dock button{height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:9px;font-weight:800;font-size:17px;box-shadow:0 8px 22px #11111430;touch-action:manipulation}
+#dock button:active{transform:scale(.97)}
+body:has(#q:focus) #dock{display:none} /* keyboard open: don't float above it */
+#dock .i{width:26px;height:26px}
+#checkB{background:var(--ink);color:#fff}
+#addB{background:var(--y);color:#fff}
+#qpB{width:100%;display:flex;align-items:center;gap:12px}
+#qpB b{margin-top:0}
+#qpB .chev{margin-left:auto;font-size:26px;color:var(--mut)}
 .hero{width:100%;display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;border-radius:20px;padding:18px 18px;text-align:left;box-shadow:0 8px 24px #11111426;margin-top:6px}
 .hero b{display:block;font-size:20px;font-weight:800}
 .hero small{display:block;font-size:13px;color:#ffffffa8;margin-top:1px}
 .heroIc{width:52px;height:52px;border-radius:15px;background:var(--y);color:#111;display:grid;place-items:center;flex:none}
 .heroIc .i{width:28px;height:28px}
 .hero .chev{margin-left:auto;font-size:28px;color:#ffffff70}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tiles{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px}
 .tile{background:var(--card);border-radius:var(--r);padding:14px;text-align:left;box-shadow:0 1px 2px #0000000a;border:1px solid var(--line)}
 .tile b{display:block;font-size:16px;font-weight:700;margin-top:8px}
 .tile small{display:block;font-size:12.5px;color:var(--mut)}
@@ -220,16 +231,14 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 </header>
 
 <main>
-  <button class="hero" id="checkB">
-    <span class="heroIc"><svg class="i"><use href="#i-scan"/></svg></span>
-    <span><b>สแกนเช็คราคา</b><small>เล็งบาร์โค้ดหรือ QR ราคาขึ้นทันที</small></span>
-    <span class="chev">›</span>
-  </button>
   <div class="tiles">
-    <button class="tile" id="addB"><span class="tIc"><svg class="i"><use href="#i-plus"/></svg></span><b>เพิ่มสินค้า</b><small>ถ่ายรูป แล้วสแกน</small></button>
-    <button class="tile" id="qpB"><span class="tIc warn"><svg class="i"><use href="#i-tag"/></svg></span><b>ไล่ใส่ราคา</b><small id="qpN">—</small></button>
+    <button class="tile" id="qpB"><span class="tIc warn"><svg class="i"><use href="#i-tag"/></svg></span><span><b>ไล่ใส่ราคา</b><small id="qpN">—</small></span><span class="chev">›</span></button>
   </div>
   <div class="chips" id="chips"></div>
+  <nav id="dock">
+    <button id="checkB"><svg class="i"><use href="#i-scan"/></svg><span>เช็คราคา</span></button>
+    <button id="addB"><svg class="i"><use href="#i-plus"/></svg><span>เพิ่มสินค้า</span></button>
+  </nav>
   <div class="secH"><span id="listT">สินค้าล่าสุด</span><span id="listN"></span></div>
   <div class="list" id="list">
     <div class="row"><div class="th"></div><div class="inf"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%;margin-top:8px"></div></div></div>
@@ -351,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v22';
+const APP_V = 'v23';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
