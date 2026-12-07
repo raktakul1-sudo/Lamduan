@@ -360,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v24';
+const APP_V = 'v25';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -631,15 +631,29 @@ async function openScan(mode) {
 /* iPhone has no built-in BarcodeDetector and the fallback reader only reads bars standing upright:
    a second reader looks at the frame turned 90°, so a sideways barcode is read too */
 let rotTimer = null, zx = null;
-function loadZX() {
-  return window.ZXing ? Promise.resolve() : new Promise((ok, no) => {
-    const s = document.createElement('script'); s.src = 'https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js';
-    s.onload = ok; s.onerror = no; document.head.appendChild(s);
-  });
+function loadJS(src) {
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); });
+}
+async function loadZX() {
+  if (window.ZXing) return;
+  try { await loadJS('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js'); }
+  catch (e) { await loadJS('https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js'); }
+}
+/* a phone may have BarcodeDetector that can't read shop barcodes: only trust it if it says it reads EAN-13 */
+let nativeOk = null;
+async function hasNative() {
+  if (nativeOk === null) {
+    try { nativeOk = 'BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('ean_13'); }
+    catch (e) { nativeOk = false; }
+  }
+  return nativeOk;
 }
 async function startRot() {
-  if ('BarcodeDetector' in window) return;
-  try { await loadZX(); } catch (e) { return; }
+  const mark = t => $('verS').textContent = APP_V + (t ? ' · ' + t : '');
+  if (await hasNative()) return mark('BD');
+  mark('…');
+  try { await loadZX(); } catch (e) { return mark('ZX✗'); }
+  mark('↻');
   if (!zx) {
     const F = ZXing.BarcodeFormat, h = new Map();
     h.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39]);
