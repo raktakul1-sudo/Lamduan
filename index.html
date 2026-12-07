@@ -73,6 +73,8 @@ body.searching .hero,body.searching .tiles{display:none}
 .more{text-align:center;color:var(--mut);font-size:13px;padding:12px}
 .sk{height:14px;border-radius:7px;background:linear-gradient(90deg,#eee 25%,#f6f6f6 50%,#eee 75%);background-size:300% 100%;animation:sh 1.2s infinite}
 @keyframes sh{to{background-position:-150% 0}}
+.verB{display:inline-block;margin-left:4px;padding:1px 8px;border-radius:99px;background:var(--y);color:#fff;font-weight:700;font-size:11.5px;letter-spacing:.3px;vertical-align:1px}
+#verS{font-size:11px;font-weight:700;color:#fff;background:#ffffff26;padding:2px 8px;border-radius:99px}
 /* scanner */
 #scan{position:fixed;inset:0;height:100dvh;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
 #scanTop{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;position:relative;z-index:3}
@@ -209,7 +211,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 
 <header class="top">
   <div class="tRow">
-    <div class="brand"><div class="mark">฿</div><div style="min-width:0"><div class="shopN" id="shopN">ร้านของฉัน</div><div class="meta"><span id="cnt"></span> · <span id="verH"></span></div></div></div>
+    <div class="brand"><div class="mark">฿</div><div style="min-width:0"><div class="shopN" id="shopN">ร้านของฉัน</div><div class="meta"><span id="cnt"></span> <span id="verH" class="verB"></span></div></div></div>
     <span id="syncS" class="hide"></span>
     <button class="ic" id="syncB" aria-label="โหลดใหม่"><svg class="i"><use href="#i-refresh"/></svg></button>
     <button class="ic" id="setB" aria-label="ตั้งค่า"><svg class="i"><use href="#i-gear"/></svg></button>
@@ -240,7 +242,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <div id="scan" class="hide">
   <div id="scanTop">
     <button class="ic dk" id="scanX" aria-label="ปิด"><svg class="i"><use href="#i-close"/></svg></button>
-    <div id="scanTitle">เช็คราคา</div>
+    <div id="scanTitle">เช็คราคา</div><span id="verS"></span>
     <button class="ic dk hide" id="torchB" aria-label="ไฟฉาย"><svg class="i"><use href="#i-torch"/></svg></button>
     <span class="ic" id="torchPad"></span>
   </div>
@@ -349,7 +351,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v18';
+const APP_V = 'v19';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -1091,7 +1093,7 @@ $('addB').onclick = () => openScan('add');
 $('syncB').onclick = () => sync(true);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
 applySettings();
-$('verP').textContent = $('verH').textContent = APP_V;
+$('verP').textContent = $('verH').textContent = $('verS').textContent = APP_V;
 showSync();
 call('info').then(i => { info = i; if (i.settings && Object.keys(i.settings).length) setS(i.settings); }).catch(() => {});
 sync();
