@@ -145,7 +145,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
   <div id="scanMsg" class="hide"></div>
   <div id="res"></div>
   <div id="addBar" class="hide">
-    <button id="photoB">📸 ถ่ายรูปสินค้า<span>ไม่มีบาร์โค้ด · AI อ่านแล้วบันทึกเลย</span></button>
+    <button id="photoB">📸 ถ่ายรูปสินค้า<span>แล้วเล็งบาร์โค้ดต่อได้เลย</span></button>
     <button id="manualB">⌨ พิมพ์เอง<span>กรอกข้อมูลเอง</span></button>
   </div>
 </div>
@@ -336,7 +336,7 @@ function beep() {
 async function openScan(mode) {
   scanMode = mode;
   $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : mode === 'add' ? 'เพิ่มสินค้า' : 'สแกนรหัส';
-  $('scanHint').textContent = mode === 'add' ? 'เล็งบาร์โค้ด/QR = บันทึกทันที · ไม่มีบาร์โค้ด กด 📸' : 'เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ';
+  $('scanHint').textContent = mode === 'add' ? '① กด 📸 ถ่ายหน้าสินค้า  ② เล็งบาร์โค้ด — ระบบจับเอง' : 'เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ';
   $('addBar').classList.toggle('hide', mode !== 'add');
   $('scan').classList.toggle('adding', mode === 'add');
   $('res').className = ''; $('scanMsg').classList.add('hide');
@@ -368,6 +368,7 @@ async function openScan(mode) {
 function scanErr(h) { const m = $('scanMsg'); m.innerHTML = h; m.classList.remove('hide'); }
 async function closeScan() {
   $('scan').classList.add('hide'); $('res').className = '';
+  if (pend1) { const p = pend1; pend1 = null; savePending(p, '', true); } // photo taken but no barcode scanned
   if (running) { running = false; try { await qr.stop(); } catch (e) {} }
   torch = false;
 }
@@ -392,7 +393,10 @@ function onCode(text) {
   lastCode = c; lastAt = now; pend = '';
   beep();
   if (scanMode === 'check') return showRes(c, hit);
-  if (scanMode === 'add') return quickAdd(c, hit);
+  if (scanMode === 'add') {
+    if (pend1) { const p = pend1; pend1 = null; return savePending(p, c); } // step 2: join this code to the photo
+    return quickAdd(c, hit);
+  }
   closeScan();
   $('f_code').value = c; codeChanged(true);
 }
@@ -462,31 +466,49 @@ async function quickAdd(code, hit) {
     card(key, `<div class="rN" style="color:var(--red)">บันทึกไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
   } finally { working.delete(code); }
 }
-async function shot() {
+/* step 1: 📸 product photo (AI starts reading at once) → step 2: aim at the barcode, it is picked up live and joined to the photo */
+let pend1 = null;
+function shot() {
   if (!running) return;
   if (!info.hasKey) { toast('ใส่ Gemini key ใน ⚙ ตั้งค่า ก่อน'); return; }
   const cv = grabFrame(); if (!cv) return;
   beep();
-  const key = 's' + Date.now(); cardKey = key;
-  const thumb = shrink(cv, 96, .7, true);
-  card(key, `<div class="rTop"><div class="th" style="background-image:url('${thumb}')"></div><div><div class="rN">${spinDark}AI กำลังอ่านฉลาก…</div><div class="rS">เล็งชิ้นต่อไปได้เลย</div></div></div>`);
+  if (pend1) { const old = pend1; pend1 = null; savePending(old, '', true); } // previous photo had no barcode
+  const key = 's' + Date.now(), thumb = shrink(cv, 96, .7, true);
+  pend1 = {key, thumb, aiP: call('aiRead', shrink(cv, 1280, .82).split(',')[1], '').catch(e => ({error: e.message}))};
+  cardKey = key; lastCode = '';
+  card(key, `<div class="rTop"><div class="th" style="background-image:url('${thumb}')"></div>
+    <div><div class="rN">✓ ได้รูปแล้ว</div><div class="rS"><b>ขั้นที่ 2:</b> เล็งบาร์โค้ด / QR ของชิ้นนี้ ระบบจับเอง</div></div></div>
+    <div class="rBt"><button data-nocode="${key}">ไม่มีบาร์โค้ด — บันทึกเลย</button></div>`);
+}
+async function savePending(p, code, quiet) {
+  const key = p.key;
+  const say = (html, text) => { if (cardKey === key && !$('scan').classList.contains('hide')) card(key, html); else if (text) toast(text, 3500); };
+  card(key, `<div class="rTop"><div class="th" style="background-image:url('${p.thumb}')"></div><div><div class="rN">${spinDark}กำลังบันทึก…</div><div class="rS">${code ? esc(code) + ' · ' : ''}AI กำลังอ่านชื่อ</div></div></div>`);
   try {
-    const ai = await call('aiRead', shrink(cv, 1280, .82).split(',')[1], '');
-    if (!ai || ai.error || !String(ai.name || '').trim()) {
-      return card(key, `<div class="rN">อ่านชื่อไม่ออก</div><div class="rS">${ai && /429/.test(ai.error || '') ? 'AI ใช้งานถี่เกินไป รอสักครู่' : 'ถ่ายใกล้ๆ ให้เห็นชื่อสินค้าชัดๆ แล้วกด 📸 อีกครั้ง'}</div>`);
+    const ai = await p.aiP, g = ai && !ai.error ? ai : {};
+    const rc = String(g.code || '').replace(/\D/g, '');
+    const o = {code: code || (rc.length >= 8 && validEan(rc) ? rc : ''), thumb: p.thumb};
+    ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => o[k] = String(g[k] || '').trim());
+    if (o.code && !o.name) { const off = await call('lookup', o.code).catch(() => null); if (off) ['name', 'brand', 'size'].forEach(k => o[k] = o[k] || off[k] || ''); }
+    if (!o.name && !o.code) {
+      return say(`<div class="rN">อ่านชื่อไม่ออก — ไม่ได้บันทึก</div><div class="rS">${/429/.test(ai && ai.error || '') ? 'AI ใช้งานถี่เกินไป รอสักครู่' : 'ถ่ายใกล้ๆ ให้เห็นชื่อชัดๆ แล้วกด 📸 ใหม่'}</div>`, quiet ? 'รูปก่อนหน้าอ่านชื่อไม่ออก ไม่ได้บันทึก' : '');
     }
-    const rc = String(ai.code || '').replace(/\D/g, ''), code = rc.length >= 8 && validEan(rc) ? rc : '';
-    const o = {code, thumb};
-    ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => o[k] = String(ai[k] || '').trim());
-    const d = code ? find(code) : items.find(x => !x.code && norm(x.name) === norm(o.name) && norm(x.size) === norm(o.size));
-    if (d) return itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ');
+    const d = o.code ? find(o.code) : items.find(x => !x.code && norm(x.name) === norm(o.name) && norm(x.size) === norm(o.size));
+    if (d) return cardKey === key ? itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + (d.name || d.code));
     const r = await call('save', o);
-    if (r.dup) { upsert(r.dup); return itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ'); }
-    upsert(r.item); itemCard(key, r.item, '✓ บันทึกแล้ว');
+    if (r.dup) { upsert(r.dup); return cardKey === key ? itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + r.dup.name); }
+    upsert(r.item);
+    if (cardKey === key && !$('scan').classList.contains('hide')) itemCard(key, r.item, '✓ บันทึกแล้ว' + (o.code ? '' : ' (ไม่มีบาร์โค้ด)'));
+    else toast('✓ บันทึก ' + (r.item.name || r.item.code));
   } catch (e) {
-    card(key, `<div class="rN" style="color:var(--red)">ไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
+    say(`<div class="rN" style="color:var(--red)">ไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`, 'บันทึกไม่สำเร็จ: ' + e.message);
   }
 }
+$('res').addEventListener('click', e => {
+  const b = e.target.closest('[data-nocode]');
+  if (b && pend1 && pend1.key === b.dataset.nocode) { const p = pend1; pend1 = null; savePending(p, ''); }
+});
 function showRes(c, it) {
   const r = $('res');
   if (it) {
