@@ -360,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v28';
+const APP_V = 'v29';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -793,7 +793,8 @@ function aiErr(ai) {
   const e = String(ai && ai.error || '');
   if (!e) return '';
   if (e === 'nokey') return 'AI: ยังไม่ได้ใส่ Gemini key (⚙ ตั้งค่า)';
-  if (/429/.test(e)) return 'AI: ใช้งานถี่เกินไป รอสักครู่';
+  if (/429/.test(e)) return 'AI: โควตาฟรีเต็มชั่วคราว รอสักครู่';
+  if (/50\d/.test(e)) return 'AI: Google ไม่ว่างชั่วคราว ลองใหม่อีกที';
   if (/400|401|403/.test(e)) return 'AI: คีย์ Gemini ใช้ไม่ได้ — ขอคีย์ใหม่ แล้วใส่ใน ⚙ ตั้งค่า';
   if (/404/.test(e)) return 'AI: รุ่น AI ใช้ไม่ได้ (ต้องอัปเดต Code.gs)';
   if (e === 'parse') return 'AI: อ่านคำตอบไม่ได้';
