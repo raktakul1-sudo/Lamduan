@@ -7,150 +7,242 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ร้านของฉัน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--y:#FFC107;--y2:#FFE082;--ink:#1b1b1f;--mut:#6b6b76;--bg:#f4f4f6;--card:#fff;--line:#e6e6ea;--red:#e5484d;--grn:#18a058}
+:root{--y:#FFC107;--ink:#111114;--ink2:#2a2a30;--mut:#6e6e78;--bg:#f4f4f7;--card:#fff;--line:#ececf1;--red:#e5484d;--amber:#b76e00;--amberBg:#fff4dc;--grn:#16a34a;--r:18px;--ps:54px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI","Noto Sans Thai",Tahoma,sans-serif}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Noto Sans Thai",system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
+button{cursor:pointer;border:0;background:none;padding:0}
+button:active{opacity:.75}
 .hide{display:none!important}
-/* top */
-.bar{position:sticky;top:0;z-index:5;background:var(--ink);color:#fff;padding:12px 14px 14px;box-shadow:0 2px 10px #0003}
-.row1{display:flex;align-items:center;gap:10px}
-.logo{font-weight:800;font-size:20px;flex:1}
-.logo small{font-weight:500;font-size:13px;color:#aaa;margin-left:6px}
-#syncS{font-size:12px;color:#ddd;background:#ffffff1a;border-radius:99px;padding:5px 10px;white-space:nowrap;display:flex;align-items:center}
-#verH{font-weight:500;font-size:11px;color:#888;line-height:1.2}
-.ib{width:40px;height:40px;border-radius:12px;background:#ffffff14;color:#fff;font-size:19px;display:grid;place-items:center}
-.acts{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:12px}
-.big{height:58px;border-radius:16px;font-weight:800;font-size:17px;display:flex;align-items:center;justify-content:center;gap:8px}
-.big.scan{background:var(--y);color:#111}
-.big.add{background:#ffffff1a;color:#fff}
-.big:active{transform:scale(.97)}
-.srch{margin-top:10px;position:relative}
-.srch input{width:100%;height:44px;border-radius:12px;border:0;padding:0 14px 0 40px;background:#fff;color:#111;outline:none}
-.srch:before{content:"🔍";position:absolute;left:13px;top:11px;font-size:15px;opacity:.6}
-.chips{display:flex;gap:8px;overflow-x:auto;padding:10px 14px 2px;scrollbar-width:none}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* header */
+.top{position:sticky;top:0;z-index:5;background:rgba(244,244,247,.86);-webkit-backdrop-filter:saturate(180%) blur(18px);backdrop-filter:saturate(180%) blur(18px);padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+.tRow{display:flex;align-items:center;gap:8px}
+.brand{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:38px;height:38px;border-radius:12px;background:var(--ink);color:var(--y);display:grid;place-items:center;font-weight:800;font-size:19px;flex:none}
+.shopN{font-weight:800;font-size:20px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.meta{font-size:12px;color:var(--mut)}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;color:var(--ink2);flex:none}
+.ic:active{background:#0000000d}
+#syncS{font-size:12px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap;display:flex;align-items:center}
+.srch{display:flex;align-items:center;gap:8px;margin-top:10px;height:44px;border-radius:13px;background:#e7e7ec;padding:0 12px;color:var(--mut)}
+.srch input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink);height:100%}
+.srch input::placeholder{color:#8a8a93}
+#qx{width:22px;height:22px;border-radius:50%;background:#b9b9c2;color:#fff;font-size:14px;line-height:22px}
+/* home actions */
+main{padding:4px 16px 40px}
+.hero{width:100%;display:flex;align-items:center;gap:14px;background:var(--ink);color:#fff;border-radius:20px;padding:18px 18px;text-align:left;box-shadow:0 8px 24px #11111426;margin-top:6px}
+.hero b{display:block;font-size:20px;font-weight:800}
+.hero small{display:block;font-size:13px;color:#ffffffa8;margin-top:1px}
+.heroIc{width:52px;height:52px;border-radius:15px;background:var(--y);color:#111;display:grid;place-items:center;flex:none}
+.heroIc .i{width:28px;height:28px}
+.hero .chev{margin-left:auto;font-size:28px;color:#ffffff70}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.tile{background:var(--card);border-radius:var(--r);padding:14px;text-align:left;box-shadow:0 1px 2px #0000000a;border:1px solid var(--line)}
+.tile b{display:block;font-size:16px;font-weight:700;margin-top:8px}
+.tile small{display:block;font-size:12.5px;color:var(--mut)}
+.tIc{width:36px;height:36px;border-radius:11px;background:#f0f0f4;display:grid;place-items:center;color:var(--ink2)}
+.tIc.warn{background:var(--amberBg);color:var(--amber)}
+.tile.done .tIc.warn{background:#e8f7ee;color:var(--grn)}
+body.searching .hero,body.searching .tiles{display:none}
+/* chips + list */
+.chips{display:flex;gap:8px;overflow-x:auto;padding:16px 0 4px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;padding:6px 13px;border-radius:99px;background:#fff;border:1px solid var(--line);font-size:14px;white-space:nowrap}
+.chip{flex:none;padding:7px 14px;border-radius:99px;background:var(--card);border:1px solid var(--line);font-size:14px;font-weight:500;white-space:nowrap;color:var(--ink2)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-/* list */
-.list{padding:8px 12px 40px}
-.it{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px;box-shadow:0 1px 2px #0000000d}
-.th{width:52px;height:52px;border-radius:10px;background:#eee center/cover;flex:none;display:grid;place-items:center;font-size:22px;color:#bbb}
+.chip.warn{color:var(--amber);border-color:#f3d9a6;background:var(--amberBg)}
+.chip.warn.on{background:var(--amber);color:#fff;border-color:var(--amber)}
+.secH{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;font-weight:600;color:var(--mut);margin:14px 4px 8px;text-transform:none}
+.list{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+.list.isEmpty{background:none;border:0}
+.row{display:flex;align-items:center;gap:12px;padding:10px 14px;position:relative}
+.row+.row:before{content:"";position:absolute;top:0;left:72px;right:0;border-top:1px solid var(--line)}
+.row:active{background:#f6f6f9}
+.th{width:46px;height:46px;border-radius:11px;background:#f0f0f4 center/cover;flex:none;display:grid;place-items:center;color:#b5b5bf}
 .inf{flex:1;min-width:0}
-.nm{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm{font-weight:600;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sub{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pr{font-weight:800;font-size:19px;white-space:nowrap}
-.pr.no{font-size:13px;font-weight:600;color:var(--red);background:#fde8e8;padding:3px 8px;border-radius:8px}
-.empty{text-align:center;color:var(--mut);padding:50px 20px}
-.more{text-align:center;color:var(--mut);font-size:14px;padding:6px}
+.pr{font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.setP{font-size:13px;font-weight:700;color:var(--amber);background:var(--amberBg);padding:7px 11px;border-radius:10px;white-space:nowrap}
+.empty{text-align:center;color:var(--mut);padding:44px 20px;line-height:1.7}
+.empty b{display:block;color:var(--ink);font-size:17px}
+.more{text-align:center;color:var(--mut);font-size:13px;padding:12px}
+.sk{height:14px;border-radius:7px;background:linear-gradient(90deg,#eee 25%,#f6f6f6 50%,#eee 75%);background-size:300% 100%;animation:sh 1.2s infinite}
+@keyframes sh{to{background-position:-150% 0}}
 /* scanner */
-#scan{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
-#scanTop{display:flex;align-items:center;gap:10px;padding:12px 14px;position:relative;z-index:2}
-#scanTitle{flex:1;font-weight:700;font-size:17px}
-#reader{flex:1;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:center;border:0!important}
-#scanHint{position:absolute;left:0;right:0;bottom:calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fffc;font-size:15px;z-index:2;pointer-events:none;text-shadow:0 1px 3px #000}
-#scanMsg{position:absolute;left:16px;right:16px;top:40%;text-align:center;z-index:3;font-size:15px;background:#000c;padding:16px;border-radius:14px}
-#res{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;background:#fff;color:#111;border-radius:22px;padding:16px 18px;box-shadow:0 10px 40px #0009;transform:translateY(130%);transition:transform .18s ease-out}
+#scan{position:fixed;inset:0;height:100dvh;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column}
+#scanTop{display:flex;align-items:center;gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;position:relative;z-index:3}
+#scanTitle{flex:1;font-weight:700;font-size:17px;text-align:center}
+.ic.dk{color:#fff;background:#ffffff1f;border-radius:50%}
+.ic.dk.on{background:var(--y);color:#111}
+#stage{flex:1;position:relative;overflow:hidden}
+#reader{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;border:0!important}
+#reader #qr-shaded-region{display:none!important}
+#frame{position:absolute;z-index:2;pointer-events:none;transition:all .2s}
+#frame i{position:absolute;width:34px;height:34px;border:4px solid var(--y);border-radius:6px}
+#frame i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0;border-radius:14px 0 0 0}
+#frame i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0;border-radius:0 14px 0 0}
+#frame i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0;border-radius:0 0 0 14px}
+#frame i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0;border-radius:0 0 14px 0}
+#scan.adding #frame i{border-color:#ffffffb0}
+#scanHint{position:absolute;left:16px;right:16px;top:14px;text-align:center;font-size:14px;z-index:2;pointer-events:none}
+#scanHint span{display:inline-block;background:#000a;padding:7px 14px;border-radius:99px}
+#scanMsg{position:absolute;left:16px;right:16px;top:40%;text-align:center;z-index:5;font-size:15px;background:#1c1c20;padding:18px;border-radius:18px;line-height:1.6}
+#res{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:4;background:#fff;color:var(--ink);border-radius:24px;padding:16px 18px;box-shadow:0 16px 50px #000a;transform:translateY(140%);transition:transform .22s cubic-bezier(.2,.9,.3,1.2)}
 #res.show{transform:none}
-#res.flash{animation:fl .35s}
-@keyframes fl{0%{box-shadow:0 0 0 6px var(--y)}100%{box-shadow:0 10px 40px #0009}}
+#res.flash{animation:fl .4s}
+@keyframes fl{0%{box-shadow:0 0 0 5px var(--y),0 16px 50px #000a}100%{box-shadow:0 16px 50px #000a}}
 .rTop{display:flex;gap:12px;align-items:center}
-.rN{font-weight:750;font-size:19px;line-height:1.3}
-.rS{font-size:14px;color:var(--mut)}
-.rP{font-size:var(--ps,54px);font-weight:900;letter-spacing:-1px;line-height:1.1;margin-top:6px}
-.rP small{font-size:24px;font-weight:700;margin-left:4px}
-.rNo{font-size:22px;font-weight:800;color:var(--red);margin-top:6px}
+.rN{font-weight:700;font-size:18px;line-height:1.3}
+.rS{font-size:13.5px;color:var(--mut)}
+.rP{font-size:var(--ps);font-weight:800;letter-spacing:-1.5px;line-height:1.05;margin-top:8px;font-variant-numeric:tabular-nums}
+.rP small{font-size:22px;font-weight:600;margin-left:6px;letter-spacing:0;color:var(--mut)}
+.rNo{font-size:16px;font-weight:700;color:var(--amber);margin-top:8px}
 .rBt{display:flex;gap:8px;margin-top:12px}
-.rBt button{flex:1;height:46px;border-radius:12px;background:#f0f0f3;font-weight:700}
-.rBt .pri{background:var(--y)}
-#scan{height:100dvh}
+.rBt button{flex:1;height:48px;border-radius:14px;background:#f0f0f4;font-weight:700}
+.rBt .pri{background:var(--y);color:#111}
 #addBar{position:relative;z-index:3;display:grid;grid-template-columns:1.6fr 1fr;gap:10px;padding:0 12px 10px}
-#addBar button{height:64px;border-radius:16px;background:#ffffffe6;color:#111;font-weight:800;font-size:16px;line-height:1.2}
-#addBar #photoB{background:var(--y)}
-#addBar span{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px}
-#scan.adding #scanHint{top:156px;bottom:auto}
-#scan.adding #qr-shaded-region{display:none!important}
-.stp{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--y);color:#111;font-weight:900;margin-right:6px}
-/* sheet */
-.dim{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
-.sheet{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
-.sh{display:flex;align-items:center;margin-bottom:10px}
+#addBar button{height:60px;border-radius:16px;background:#ffffff1f;color:#fff;font-weight:700;font-size:15.5px;line-height:1.2;display:flex;align-items:center;justify-content:center;gap:8px}
+#addBar #photoB{background:var(--y);color:#111}
+#addBar span small{display:block;font-size:11.5px;font-weight:500;opacity:.75}
+.stp{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--y);color:#111;font-weight:800;font-size:14px;margin-right:6px;vertical-align:1px}
+/* money input */
+.money{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:14px;background:#fff;padding:0 12px;height:54px}
+.money:focus-within{border-color:var(--ink)}
+.money input{flex:1;min-width:0;border:0;outline:none;background:none;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.money span{color:var(--mut);font-size:14px}
+.money.big{height:76px;border-radius:18px}
+.money.big input{font-size:38px}
+.inlineP{display:flex;gap:8px;margin-top:10px}
+.inlineP .money{flex:1}
+.inlineP button{padding:0 18px;border-radius:14px;background:var(--y);color:#111;font-weight:800}
+/* sheets */
+.dim{position:fixed;inset:0;background:#0008;z-index:30;display:flex;align-items:flex-end;justify-content:center;animation:fd .15s}
+.dim.topd{align-items:flex-start}
+@keyframes fd{from{background:#0000}}
+.sheet{background:#fff;width:100%;max-width:560px;max-height:94dvh;overflow:auto;border-radius:24px 24px 0 0;padding:8px 16px 0;animation:up .22s cubic-bezier(.2,.9,.3,1)}
+.topd .sheet{border-radius:0 0 24px 24px;padding-top:calc(12px + env(safe-area-inset-top));padding-bottom:16px;animation:dn .22s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(40%);opacity:.4}}
+@keyframes dn{from{transform:translateY(-40%);opacity:.4}}
+.grab{width:40px;height:5px;border-radius:3px;background:#d6d6dc;margin:2px auto 8px}
+.sh{display:flex;align-items:center;margin-bottom:8px}
 .sh b{flex:1;font-size:19px}
-.x{width:38px;height:38px;border-radius:12px;background:#f0f0f3;font-size:18px}
-.photo{display:flex;gap:12px;align-items:center;background:#fff8e1;border:1.5px dashed #f0c040;border-radius:14px;padding:10px;margin-bottom:12px}
-.photo .th{width:64px;height:64px}
-.photo button{flex:1;text-align:left;font-weight:700;line-height:1.3}
-.photo button span{display:block;font-weight:400;font-size:13px;color:var(--mut)}
-label{display:block;font-size:13px;color:var(--mut);margin:10px 0 4px}
-.in{width:100%;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;background:#fff;outline:none}
-.in:focus{border-color:var(--y)}
-textarea.in{height:70px;padding:10px 12px;resize:vertical}
-.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.ic.lt{background:#f0f0f4;border-radius:50%;width:36px;height:36px}
+.photo{display:flex;gap:12px;align-items:center;background:#f6f6f9;border-radius:16px;padding:10px;margin-bottom:6px}
+.photo .th{width:60px;height:60px}
+.photo button{flex:1;text-align:left;font-weight:700;line-height:1.35;display:block}
+.photo button span{display:block;font-weight:400;font-size:12.5px;color:var(--mut)}
+label{display:block;font-size:13px;font-weight:500;color:var(--mut);margin:12px 2px 5px}
+.in{width:100%;height:48px;border:1.5px solid var(--line);border-radius:14px;padding:0 13px;background:#fff;outline:none}
+.in:focus{border-color:var(--ink)}
+textarea.in{height:72px;padding:11px 13px;resize:vertical}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.g2>*{min-width:0}
 .cw{display:flex;gap:8px}
 .cw .in{flex:1}
-.cw button{width:50px;border-radius:12px;background:var(--ink);color:#fff;font-size:20px}
-.price .in{font-size:22px;font-weight:800;height:54px}
+.cw button{width:52px;border-radius:14px;background:var(--ink);color:#fff;display:grid;place-items:center}
 .hint{font-size:13px;margin-top:6px;min-height:18px;color:var(--mut)}
 .hint.bad{color:var(--red);font-weight:600}
-.btns{display:flex;gap:10px;margin-top:18px}
-.btn{flex:1;height:52px;border-radius:14px;font-weight:800;font-size:17px;background:#f0f0f3}
-.btn.pri{background:var(--y)}
-.btn.del{flex:0 0 auto;padding:0 16px;color:var(--red)}
+.foot{position:sticky;bottom:0;background:linear-gradient(#fff0,#fff 14px);display:flex;gap:10px;padding:16px 0 calc(14px + env(safe-area-inset-bottom));margin-top:6px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btn{flex:1;height:54px;border-radius:16px;font-weight:700;font-size:17px;background:#f0f0f4}
+.btn.pri{background:var(--ink);color:#fff}
+.btn.acc{background:var(--y);color:#111}
+.btn.del{flex:0 0 auto;padding:0 18px;color:var(--red)}
 .btn:disabled{opacity:.5}
-.set p{font-size:14px;color:var(--mut);margin:4px 0 0}
+.set p{font-size:13.5px;color:var(--mut);margin:6px 2px 0}
 .set a{color:#0b63c5}
 .set .btn{margin-top:10px;width:100%}
+.grp{font-size:12px;font-weight:700;letter-spacing:.4px;color:var(--mut);margin:22px 2px 2px;text-transform:uppercase}
 .sw{display:flex;gap:10px;flex-wrap:wrap}
-.sw button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line)}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--line)}
 .sw button.on{outline:3px solid var(--ink);outline-offset:2px}
-.seg{display:flex;background:#f0f0f3;border-radius:12px;padding:3px}
-.seg button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:14px}
+.seg{display:flex;background:#f0f0f4;border-radius:12px;padding:3px}
+.seg button{flex:1;height:38px;border-radius:10px;font-weight:600;font-size:14px}
 .seg button.on{background:#fff;box-shadow:0 1px 3px #0002}
-.tg{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.tg{display:flex;align-items:center;justify-content:space-between;padding:13px 2px;border-bottom:1px solid var(--line);font-size:15px}
 .tg input{width:22px;height:22px;accent-color:var(--ink)}
-/* toast */
-#toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-150%);z-index:50;background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:15px;box-shadow:0 6px 20px #0005;transition:transform .2s;max-width:92vw;text-align:center}
-#toast.show{transform:translate(-50%,0)}
-#busy{position:fixed;inset:0;z-index:60;background:#0006;display:grid;place-items:center;color:#fff;font-weight:700}
-#busy div{background:var(--ink);padding:18px 24px;border-radius:16px}
+/* quick price */
+.qpItem{display:flex;gap:14px;align-items:center;margin:6px 0 14px}
+.qpItem .th{width:64px;height:64px;border-radius:14px}
+.qpItem .nm{white-space:normal;font-size:17px}
+#qpHint{min-height:20px;margin-top:8px;font-size:13.5px;color:var(--mut)}
+#qpHint button{color:#0b63c5;font-weight:600}
+/* toast / busy */
+#toast{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translate(-50%,-160%);z-index:50;background:#1c1c20f2;color:#fff;padding:11px 18px;border-radius:99px;font-size:14.5px;font-weight:500;box-shadow:0 10px 30px #0004;transition:transform .25s cubic-bezier(.2,.9,.3,1.2),opacity .2s;max-width:92vw;text-align:center;opacity:0;pointer-events:none}
+#toast.show{transform:translate(-50%,0);opacity:1}
+#busy{position:fixed;inset:0;z-index:60;background:#0006;display:grid;place-items:center;color:#fff;font-weight:600}
+#busy div{background:#1c1c20;padding:18px 24px;border-radius:18px}
 .spin{display:inline-block;width:16px;height:16px;border:2.5px solid #fff5;border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:-3px;margin-right:8px}
+.spin.dk{border-color:#0002;border-top-color:#333}
 @keyframes sp{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8M10.5 8v8M14 8v8M17 8v8"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-torch" viewBox="0 0 24 24"><path d="M7 2h10l-2 6H9z"/><path d="M9 8h6v12a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2z"/><path d="M12 13v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-kbd" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></symbol>
+</svg>
 
-<div class="bar">
-  <div class="row1">
-    <div class="logo"><span id="shopN">ร้านของฉัน</span><small id="cnt"></small><div id="verH"></div></div>
+<header class="top">
+  <div class="tRow">
+    <div class="brand"><div class="mark">฿</div><div style="min-width:0"><div class="shopN" id="shopN">ร้านของฉัน</div><div class="meta"><span id="cnt"></span> · <span id="verH"></span></div></div></div>
     <span id="syncS" class="hide"></span>
-    <button class="ib" id="syncB" title="โหลดใหม่">⟳</button>
-    <button class="ib" id="setB" title="ตั้งค่า">⚙</button>
+    <button class="ic" id="syncB" aria-label="โหลดใหม่"><svg class="i"><use href="#i-refresh"/></svg></button>
+    <button class="ic" id="setB" aria-label="ตั้งค่า"><svg class="i"><use href="#i-gear"/></svg></button>
   </div>
-  <div class="acts">
-    <button class="big scan" id="checkB">📷 สแกนเช็คราคา</button>
-    <button class="big add" id="addB">➕ เพิ่มสินค้า</button>
+  <label class="srch"><svg class="i" style="width:19px;height:19px"><use href="#i-search"/></svg><input id="q" type="search" placeholder="ค้นหา ชื่อ ยี่ห้อ หรือรหัส" autocomplete="off" enterkeyhint="search"><button id="qx" class="hide" aria-label="ล้าง">✕</button></label>
+</header>
+
+<main>
+  <button class="hero" id="checkB">
+    <span class="heroIc"><svg class="i"><use href="#i-scan"/></svg></span>
+    <span><b>สแกนเช็คราคา</b><small>เล็งบาร์โค้ดหรือ QR ราคาขึ้นทันที</small></span>
+    <span class="chev">›</span>
+  </button>
+  <div class="tiles">
+    <button class="tile" id="addB"><span class="tIc"><svg class="i"><use href="#i-plus"/></svg></span><b>เพิ่มสินค้า</b><small>ถ่ายรูป แล้วสแกน</small></button>
+    <button class="tile" id="qpB"><span class="tIc warn"><svg class="i"><use href="#i-tag"/></svg></span><b>ไล่ใส่ราคา</b><small id="qpN">—</small></button>
   </div>
-  <div class="srch"><input id="q" type="search" placeholder="ค้นหา ชื่อ ยี่ห้อ หรือรหัส" autocomplete="off"></div>
-</div>
-<div class="chips" id="chips"></div>
-<div class="list" id="list"><div class="empty">กำลังโหลด…</div></div>
+  <div class="chips" id="chips"></div>
+  <div class="secH"><span id="listT">สินค้าล่าสุด</span><span id="listN"></span></div>
+  <div class="list" id="list">
+    <div class="row"><div class="th"></div><div class="inf"><div class="sk" style="width:60%"></div><div class="sk" style="width:35%;margin-top:8px"></div></div></div>
+    <div class="row"><div class="th"></div><div class="inf"><div class="sk" style="width:70%"></div><div class="sk" style="width:30%;margin-top:8px"></div></div></div>
+    <div class="row"><div class="th"></div><div class="inf"><div class="sk" style="width:50%"></div><div class="sk" style="width:40%;margin-top:8px"></div></div></div>
+  </div>
+</main>
 
 <!-- scanner -->
 <div id="scan" class="hide">
   <div id="scanTop">
+    <button class="ic dk" id="scanX" aria-label="ปิด"><svg class="i"><use href="#i-close"/></svg></button>
     <div id="scanTitle">เช็คราคา</div>
-    <button class="ib hide" id="torchB">🔦</button>
-    <button class="ib" id="scanX">✕</button>
+    <button class="ic dk hide" id="torchB" aria-label="ไฟฉาย"><svg class="i"><use href="#i-torch"/></svg></button>
+    <span class="ic" id="torchPad"></span>
   </div>
   <div id="addBar" class="hide">
-    <button id="photoB">📸 ถ่ายรูปสินค้า<span>แล้วเล็งบาร์โค้ดต่อได้เลย</span></button>
-    <button id="manualB">⌨ พิมพ์เอง<span>กรอกข้อมูลเอง</span></button>
+    <button id="photoB"></button>
+    <button id="manualB"><svg class="i"><use href="#i-kbd"/></svg><span>พิมพ์เอง</span></button>
   </div>
-  <div id="reader"></div>
-  <div id="scanHint">เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ</div>
+  <div id="stage">
+    <div id="reader"></div>
+    <div id="frame"><i></i><i></i><i></i><i></i></div>
+    <div id="scanHint"></div>
+  </div>
   <div id="scanMsg" class="hide"></div>
   <div id="res"></div>
 </div>
@@ -158,42 +250,57 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <!-- edit sheet -->
 <div class="dim hide" id="formD">
   <div class="sheet">
-    <div class="sh"><b id="fT">เพิ่มสินค้า</b><button class="x" data-close="formD">✕</button></div>
+    <div class="grab"></div>
+    <div class="sh"><b id="fT">เพิ่มสินค้า</b><button class="ic lt" data-close="formD" aria-label="ปิด"><svg class="i" style="width:18px;height:18px"><use href="#i-close"/></svg></button></div>
     <div class="photo">
-      <div class="th" id="fTh">📦</div>
-      <button id="aiB">📸 ถ่ายรูปฉลากให้ AI อ่าน<span>ชื่อ ยี่ห้อ ขนาด จะถูกกรอกให้เอง</span></button>
+      <div class="th" id="fTh"></div>
+      <button id="aiB">📸 ถ่ายฉลากให้ AI อ่าน<span>ชื่อ ยี่ห้อ ขนาด จะกรอกให้เอง</span></button>
       <input type="file" id="fileI" accept="image/*" capture="environment" class="hide">
     </div>
-    <label>รหัสบาร์โค้ด</label>
-    <div class="cw"><input class="in" id="f_code" inputmode="numeric" autocomplete="off" placeholder="สแกน หรือพิมพ์ (ไม่มีก็ได้)"><button id="fScan">▦</button></div>
-    <div class="hint" id="codeH"></div>
-    <label>ชื่อสินค้า *</label>
-    <input class="in" id="f_name" autocomplete="off">
+    <div class="g2">
+      <div><label>ราคาขาย</label><div class="money"><input id="f_price" inputmode="decimal" autocomplete="off" placeholder="0"><span>บาท</span></div></div>
+      <div><label>ราคาทุน</label><div class="money"><input id="f_cost" inputmode="decimal" autocomplete="off" placeholder="—"><span>บาท</span></div></div>
+    </div>
+    <label>ชื่อสินค้า</label>
+    <input class="in" id="f_name" autocomplete="off" placeholder="เช่น สิงห์ เลมอนโซดา">
     <div class="g2">
       <div><label>ยี่ห้อ</label><input class="in" id="f_brand" autocomplete="off"></div>
-      <div><label>ขนาด</label><input class="in" id="f_size" autocomplete="off"></div>
+      <div><label>ขนาด</label><input class="in" id="f_size" autocomplete="off" placeholder="เช่น 330 มล."></div>
     </div>
-    <label>หมวดหมู่</label>
-    <input class="in" id="f_category" list="cats" autocomplete="off">
+    <div class="g2">
+      <div><label>หมวดหมู่</label><input class="in" id="f_category" list="cats" autocomplete="off"></div>
+      <div><label>ราคาบนฉลาก</label><input class="in" id="f_marketPrice" inputmode="decimal" autocomplete="off"></div>
+    </div>
     <datalist id="cats"></datalist>
-    <div class="g3 price">
-      <div><label>ราคาขาย ฿</label><input class="in" id="f_price" inputmode="decimal" autocomplete="off"></div>
-      <div><label>ทุน ฿</label><input class="in" id="f_cost" inputmode="decimal" autocomplete="off"></div>
-      <div><label>ราคาฉลาก</label><input class="in" id="f_marketPrice" inputmode="decimal" autocomplete="off"></div>
-    </div>
-    <label>บันทึก</label>
+    <label>รหัสบาร์โค้ด</label>
+    <div class="cw"><input class="in" id="f_code" inputmode="numeric" autocomplete="off" placeholder="สแกน หรือพิมพ์ (ไม่มีก็ได้)"><button id="fScan" aria-label="สแกน"><svg class="i"><use href="#i-scan"/></svg></button></div>
+    <div class="hint" id="codeH"></div>
+    <label>บันทึกเพิ่มเติม</label>
     <textarea class="in" id="f_note"></textarea>
-    <div class="btns">
+    <div class="foot">
       <button class="btn del hide" id="delB">ลบ</button>
       <button class="btn pri" id="saveB">บันทึก</button>
     </div>
   </div>
 </div>
 
+<!-- quick price -->
+<div class="dim topd hide" id="qpD">
+  <div class="sheet">
+    <div class="sh"><b>ใส่ราคา <span id="qpProg" style="color:var(--mut);font-weight:500;font-size:15px"></span></b><button class="ic lt" data-close="qpD" aria-label="ปิด"><svg class="i" style="width:18px;height:18px"><use href="#i-close"/></svg></button></div>
+    <div class="qpItem"><div class="th" id="qpTh"></div><div style="min-width:0"><div class="nm" id="qpName"></div><div class="sub" id="qpSub"></div></div></div>
+    <div class="money big"><input id="qpIn" inputmode="decimal" autocomplete="off" placeholder="0" enterkeyhint="next"><span>บาท</span></div>
+    <div id="qpHint"></div>
+    <div class="btns"><button class="btn" id="qpSkip">ข้าม</button><button class="btn acc" id="qpOk">บันทึก · ถัดไป</button></div>
+  </div>
+</div>
+
 <!-- settings -->
 <div class="dim hide" id="setD">
   <div class="sheet set">
-    <div class="sh"><b>ตั้งค่า</b><button class="x" data-close="setD">✕</button></div>
+    <div class="grab"></div>
+    <div class="sh"><b>ตั้งค่า</b><button class="ic lt" data-close="setD" aria-label="ปิด"><svg class="i" style="width:18px;height:18px"><use href="#i-close"/></svg></button></div>
+    <div class="grp">ร้าน</div>
     <label>ชื่อร้าน</label>
     <input class="in" id="sName" autocomplete="off">
     <label>สีหลัก</label>
@@ -205,20 +312,20 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
     <div class="tg"><span>แสดงราคาทุนตอนสแกน</span><input type="checkbox" id="sCost"></div>
     <label>หมวดหมู่ที่ใช้บ่อย (คั่นด้วย ,)</label>
     <input class="in" id="sCats" placeholder="เช่น เครื่องดื่ม, ขนม, เครื่องปรุง" autocomplete="off">
-    <button class="btn pri" id="sSave">💾 บันทึกการตั้งค่า</button>
+    <button class="btn pri" id="sSave">บันทึกการตั้งค่า</button>
     <p>บันทึกไว้ใน Google — มือถือทุกเครื่องใช้ค่าเดียวกัน</p>
-    <hr style="border:0;border-top:1px solid var(--line);margin:22px 0 4px">
-    <label>Gemini API key (สำหรับให้ AI อ่านฉลาก — ฟรี)</label>
+    <div class="grp">AI อ่านฉลาก</div>
+    <label>Gemini API key (ฟรี)</label>
     <input class="in" id="keyI" type="password" placeholder="วางคีย์ที่นี่" autocomplete="off">
     <p id="keyS"></p>
     <p>ขอคีย์ฟรีที่ <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a></p>
-    <button class="btn pri" id="keySave">บันทึกคีย์</button>
-    <label style="margin-top:22px">ข้อมูล</label>
+    <button class="btn" id="keySave">บันทึกคีย์</button>
+    <div class="grp">ข้อมูล</div>
     <button class="btn" id="sheetB">📊 เปิด Google Sheet (ดาวน์โหลด Excel ได้)</button>
     <button class="btn" id="impB">📥 นำเข้าจากไฟล์ Excel / CSV</button>
     <input type="file" id="impI" accept=".xlsx,.xls,.csv" class="hide">
-    <p style="margin-top:18px;text-align:center;opacity:.6" id="verP"></p>
-    <p>ใช้ย้ายข้อมูลจากหน้าเดิม: กด "ส่งออก Excel" ที่หน้าเดิม แล้วเลือกไฟล์นั้นที่นี่ รายการที่รหัสซ้ำจะถูกข้าม</p>
+    <p>รายการที่รหัสซ้ำจะถูกข้าม</p>
+    <p style="margin:22px 0 calc(20px + env(safe-area-inset-bottom));text-align:center;opacity:.6" id="verP"></p>
   </div>
 </div>
 
@@ -229,7 +336,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v15';
+const APP_V = 'v16';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -355,40 +462,90 @@ async function sync(manual) {
   if (manual) $('syncB').innerHTML = '<span class="spin" style="margin:0"></span>';
   try { setItems(await call('getAll')); if (manual) toast('อัปเดตแล้ว ' + items.length + ' รายการ'); }
   catch (e) {
-    if (!items.length) $('list').innerHTML = `<div class="empty">โหลดข้อมูลไม่ได้<br><small>${esc(e.message)}</small><br><br><button class="btn pri" style="max-width:220px" onclick="sync(true)">ลองใหม่</button></div>`;
+    if (!items.length) { $('list').className = 'list isEmpty'; $('list').innerHTML = `<div class="empty"><b>โหลดข้อมูลไม่ได้</b>${esc(e.message)}<br><br><button class="btn pri" style="max-width:220px" onclick="sync(true)">ลองใหม่</button></div>`; }
     else toast('โหลดข้อมูลไม่ได้: ' + e.message, 4000);
   }
-  finally { $('syncB').textContent = '⟳'; }
+  finally { $('syncB').innerHTML = svg('refresh'); }
 }
 
 /* ================= list ================= */
 let cat = '';
+const svg = id => `<svg class="i"><use href="#i-${id}"/></svg>`;
+const thumbHtml = t => t ? `style="background-image:url('${esc(t)}')"` : '';
 function render() {
   $('cnt').textContent = items.length + ' รายการ';
   const cats = [...new Set(items.map(x => x.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'th'));
   if (cat && !cats.includes(cat) && cat !== '__np') cat = '';
   const np = items.filter(x => !hasPrice(x.price)).length;
-  $('chips').innerHTML = [['', 'ทั้งหมด'], ...(np ? [['__np', '⚠ ยังไม่มีราคา ' + np]] : []), ...cats.map(c => [c, c])]
-    .map(([v, t]) => `<button class="chip${v === cat ? ' on' : ''}" data-c="${esc(v)}">${esc(t)}</button>`).join('');
+  $('qpN').textContent = np ? `ยังไม่มีราคา ${np} รายการ` : 'ครบทุกรายการแล้ว ✓';
+  $('qpB').classList.toggle('done', !np);
+  $('chips').innerHTML = [['', 'ทั้งหมด'], ...(np ? [['__np', 'ยังไม่มีราคา ' + np]] : []), ...cats.map(c => [c, c])]
+    .map(([v, t]) => `<button class="chip${v === cat ? ' on' : ''}${v === '__np' ? ' warn' : ''}" data-c="${esc(v)}">${esc(t)}</button>`).join('');
   const pre = String(S.cats || '').split(',').map(s => s.trim()).filter(Boolean);
   $('cats').innerHTML = [...new Set([...pre, ...cats])].map(c => `<option value="${esc(c)}">`).join('');
-  const q = norm($('q').value);
+  const qRaw = $('q').value.trim(), q = norm(qRaw);
+  document.body.classList.toggle('searching', !!qRaw);
+  $('qx').classList.toggle('hide', !qRaw);
   let L = items.filter(x => (!cat || (cat === '__np' ? !hasPrice(x.price) : x.category === cat)) &&
     (!q || norm(x.name + x.brand + x.size + x.category).includes(q) || String(x.code).includes(q)));
   L.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
   const total = L.length; L = L.slice(0, 150);
-  $('list').innerHTML = total ? L.map(x => `
-    <div class="it" data-id="${esc(x.id)}">
-      <div class="th" ${x.thumb ? `style="background-image:url('${esc(x.thumb)}')"` : ''}>${x.thumb ? '' : '📦'}</div>
-      <div class="inf"><div class="nm">${esc(x.name || '(ไม่มีชื่อ)')}</div>
+  $('listT').textContent = qRaw ? 'ผลการค้นหา' : cat === '__np' ? 'ยังไม่มีราคา' : cat || 'สินค้าล่าสุด';
+  $('listN').textContent = total ? total + ' รายการ' : '';
+  const el = $('list');
+  el.className = 'list' + (total ? '' : ' isEmpty');
+  el.innerHTML = total ? L.map(x => `
+    <div class="row" data-id="${esc(x.id)}">
+      <div class="th" ${thumbHtml(x.thumb)}>${x.thumb ? '' : svg('box')}</div>
+      <div class="inf"><div class="nm">${esc(x.name || '(ยังไม่มีชื่อ)')}</div>
         <div class="sub">${esc([x.brand, x.size].filter(Boolean).join(' · ') || x.code || '')}</div></div>
-      ${hasPrice(x.price) ? `<div class="pr">฿${money(x.price)}</div>` : '<div class="pr no">ไม่มีราคา</div>'}
+      ${hasPrice(x.price) ? `<div class="pr">฿${money(x.price)}</div>` : `<button class="setP" data-qp="${esc(x.id)}">ตั้งราคา</button>`}
     </div>`).join('') + (total > 150 ? `<div class="more">แสดง 150 จาก ${total} — พิมพ์ค้นหาเพื่อหาเพิ่ม</div>` : '')
-    : `<div class="empty">${items.length ? 'ไม่พบสินค้าที่ค้นหา' : 'ยังไม่มีสินค้า<br>กด ➕ เพิ่มสินค้า เพื่อเริ่ม'}</div>`;
+    : `<div class="empty">${items.length ? '<b>ไม่พบสินค้า</b>ลองพิมพ์คำอื่น หรือสแกนบาร์โค้ด' : '<b>ยังไม่มีสินค้า</b>กด “เพิ่มสินค้า” ด้านบนเพื่อเริ่ม'}</div>`;
 }
 $('q').addEventListener('input', render);
+$('qx').onclick = e => { e.preventDefault(); $('q').value = ''; render(); };
 $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (b) { cat = b.dataset.c; render(); } });
-$('list').addEventListener('click', e => { const r = e.target.closest('.it'); if (r) openForm(items.find(x => x.id === r.dataset.id)); });
+$('list').addEventListener('click', e => {
+  const p = e.target.closest('[data-qp]'); if (p) return openQP([p.dataset.qp]);
+  const r = e.target.closest('.row[data-id]'); if (r) openForm(items.find(x => x.id === r.dataset.id));
+});
+
+/* ---------- quick price: one item at a time, keyboard stays open ---------- */
+let qpList = [], qpI = 0;
+function openQP(ids) {
+  qpList = ids || items.filter(x => !hasPrice(x.price)).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).map(x => x.id);
+  qpI = 0;
+  if (!qpList.length) { toast('ทุกรายการมีราคาแล้ว ✓'); return; }
+  $('qpD').classList.remove('hide');
+  showQP();
+}
+function showQP() {
+  while (qpI < qpList.length && !items.find(x => x.id === (idMap[qpList[qpI]] || qpList[qpI]))) qpI++;
+  if (qpI >= qpList.length) { $('qpD').classList.add('hide'); if (qpList.length > 1) toast('ใส่ราคาครบแล้ว ✓'); return; }
+  const it = items.find(x => x.id === (idMap[qpList[qpI]] || qpList[qpI]));
+  $('qpProg').textContent = qpList.length > 1 ? `${qpI + 1} / ${qpList.length}` : '';
+  const t = $('qpTh'); t.style.backgroundImage = it.thumb ? `url('${it.thumb}')` : ''; t.innerHTML = it.thumb ? '' : svg('box');
+  $('qpName').textContent = it.name || '(ยังไม่มีชื่อ)';
+  $('qpSub').textContent = [it.brand, it.size, it.code].filter(Boolean).join(' · ');
+  $('qpIn').value = hasPrice(it.price) ? it.price : '';
+  const mp = String(it.marketPrice || '').replace(/[^\d.]/g, '');
+  $('qpHint').innerHTML = mp ? `ราคาบนฉลาก/ทั่วไป ${esc(mp)} บาท — <button id="qpUse">ใช้ราคานี้</button>` : '';
+  if (mp) $('qpUse').onclick = () => { $('qpIn').value = mp; $('qpIn').focus(); };
+  $('qpOk').textContent = qpI < qpList.length - 1 ? 'บันทึก · ถัดไป' : 'บันทึก';
+  $('qpIn').focus();
+}
+function qpSave() {
+  const v = $('qpIn').value.trim().replace(/,/g, '');
+  if (!v || isNaN(Number(v))) { toast('ใส่ราคาเป็นตัวเลข'); $('qpIn').focus(); return; }
+  const id = idMap[qpList[qpI]] || qpList[qpI];
+  commit({id, price: v});
+  qpI++; showQP();
+}
+$('qpOk').onclick = qpSave;
+$('qpSkip').onclick = () => { qpI++; showQP(); };
+$('qpIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); qpSave(); } });
+$('qpB').onclick = () => openQP();
 
 /* ================= scanner ================= */
 let qr = null, scanMode = 'check', running = false, lastCode = '', lastAt = 0, pend = '', pendAt = 0, audio;
@@ -409,7 +566,7 @@ function beep() {
 async function openScan(mode) {
   scanMode = mode;
   $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : 'สแกนรหัส';
-  $('scanHint').textContent = 'เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ';
+  hint('เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ');
   if (mode === 'add') setStep(1);
   $('addBar').classList.toggle('hide', mode !== 'add');
   $('scan').classList.toggle('adding', mode === 'add');
@@ -435,6 +592,8 @@ async function openScan(mode) {
     let torchOk = false;
     try { torchOk = !!qr.getRunningTrackCapabilities().torch; } catch (e) {}
     $('torchB').classList.toggle('hide', !torchOk);
+    $('torchPad').classList.toggle('hide', torchOk);
+    placeFrame(); setTimeout(placeFrame, 400);
   } catch (e) {
     running = false;
     const m = String(e && (e.name || e.message || e));
@@ -478,18 +637,29 @@ async function startRot() {
   }, 450);
 }
 function scanErr(h) { const m = $('scanMsg'); m.innerHTML = h; m.classList.remove('hide'); }
+function hint(t) { $('scanHint').innerHTML = t ? `<span>${t}</span>` : ''; }
+/* corner frame drawn exactly where the reader looks (same square as qrbox) */
+function placeFrame() {
+  const v = document.querySelector('#reader video'), f = $('frame');
+  if (!v || !v.clientWidth) { f.style.display = 'none'; return; }
+  const r = v.getBoundingClientRect(), st = $('stage').getBoundingClientRect();
+  const s = Math.min(r.width * .86, r.height * .7);
+  Object.assign(f.style, {display: 'block', width: s + 'px', height: s + 'px',
+    left: (r.left - st.left + (r.width - s) / 2) + 'px', top: (r.top - st.top + (r.height - s) / 2) + 'px'});
+}
+window.addEventListener('resize', () => { if (running) placeFrame(); });
 async function closeScan() {
   $('scan').classList.add('hide'); $('res').className = '';
   if (pend1) { const p = pend1; pend1 = null; savePending(p, '', true); } // photo taken but no barcode scanned
   clearInterval(rotTimer);
   if (running) { running = false; try { await qr.stop(); } catch (e) {} }
-  torch = false;
+  torch = false; $('torchB').classList.remove('on');
 }
 let torch = false;
 $('torchB').onclick = async () => {
   torch = !torch;
   try { await qr.applyVideoConstraints({advanced: [{torch}]}); } catch (e) { torch = false; }
-  $('torchB').style.background = torch ? 'var(--y)' : '';
+  $('torchB').classList.toggle('on', torch);
 };
 $('scanX').onclick = closeScan;
 $('manualB').onclick = () => { closeScan(); openForm(null, {}); };
@@ -498,6 +668,7 @@ $('photoB').onclick = shot;
 function onCode(text) {
   const c = String(text || '').trim();
   if (!c || !validEan(c)) return;
+  if (document.activeElement && document.activeElement.id === 'rPrice') return; // typing a price on the card: don't replace it
   const now = Date.now();
   if (c === lastCode && now - lastAt < 2200) { lastAt = now; return; }
   const hit = find(c);
@@ -603,8 +774,8 @@ async function quickAdd(code, hit) {
 let pend1 = null;
 function setStep(n) {
   $('scanTitle').innerHTML = n === 1 ? '<span class="stp">1</span> ถ่ายหน้าสินค้า' : '<span class="stp">2</span> เล็งบาร์โค้ด / QR';
-  $('scanHint').textContent = n === 1 ? 'หันหน้าสินค้าเข้ากล้อง แล้วกด 📸 (มีบาร์โค้ดอย่างเดียวก็เล็งได้เลย)' : 'พลิกสินค้า เล็งบาร์โค้ด — ระบบจับเองไม่ต้องกด';
-  $('photoB').innerHTML = n === 1 ? '📸 ถ่ายรูปสินค้า<span>ขั้นที่ 1</span>' : '📸 ถ่ายชิ้นใหม่<span>ชิ้นนี้ไม่มีบาร์โค้ด</span>';
+  hint(n === 1 ? 'หันหน้าสินค้าเข้ากล้อง แล้วกดถ่าย · มีบาร์โค้ดอย่างเดียวก็เล็งได้เลย' : 'พลิกสินค้า เล็งบาร์โค้ดในกรอบ — จับเองไม่ต้องกด');
+  $('photoB').innerHTML = svg('cam') + (n === 1 ? '<span>ถ่ายรูปสินค้า<small>ขั้นที่ 1</small></span>' : '<span>ถ่ายชิ้นใหม่<small>ชิ้นนี้ไม่มีบาร์โค้ด</small></span>');
 }
 function shot() {
   if (!running) return;
@@ -653,13 +824,24 @@ function showRes(c, it) {
   if (it) {
     r.innerHTML = `<div class="rTop">${it.thumb ? `<div class="th" style="background-image:url('${esc(it.thumb)}')"></div>` : ''}
       <div><div class="rN">${esc(it.name || '(ไม่มีชื่อ)')}</div><div class="rS">${esc([it.brand, it.size].filter(Boolean).join(' · '))} ${esc(c)}</div></div></div>
-      ${hasPrice(it.price) ? `<div class="rP">${money(it.price)}<small>บาท</small></div>` : '<div class="rNo">ยังไม่ได้ตั้งราคา</div>'}
+      ${hasPrice(it.price) ? `<div class="rP">${money(it.price)}<small>บาท</small></div>` : `<div class="rNo">ยังไม่ได้ตั้งราคา — ใส่ได้เลย</div>
+        <div class="inlineP"><div class="money"><input id="rPrice" inputmode="decimal" placeholder="ราคาขาย" autocomplete="off" enterkeyhint="done"><span>บาท</span></div><button id="rSave">บันทึก</button></div>`}
       ${S.showCost && hasPrice(it.cost) ? `<div class="rS">ทุน ${money(it.cost)} บาท${hasPrice(it.price) ? ' · กำไร ' + money(Number(it.price) - Number(it.cost)) : ''}</div>` : ''}
-      <div class="rBt"><button id="rEdit" class="${hasPrice(it.price) ? '' : 'pri'}">✏ ${hasPrice(it.price) ? 'แก้ไข' : 'ตั้งราคา'}</button></div>`;
+      <div class="rBt"><button id="rEdit">แก้ไขข้อมูล</button></div>`;
     $('rEdit').onclick = () => { closeScan(); openForm(it); };
+    if (!hasPrice(it.price)) {
+      const save = () => {
+        const v = $('rPrice').value.trim().replace(/,/g, '');
+        if (!v || isNaN(Number(v))) { toast('ใส่ราคาเป็นตัวเลข'); return; }
+        $('rPrice').blur();
+        showRes(c, commit({id: it.id, price: v}));
+      };
+      $('rSave').onclick = save;
+      $('rPrice').addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
+    }
   } else {
     r.innerHTML = `<div class="rN">ไม่มีสินค้านี้ในร้าน</div><div class="rS">รหัส ${esc(c)}</div>
-      <div class="rBt"><button id="rAdd" class="pri">➕ เพิ่มสินค้านี้</button></div>`;
+      <div class="rBt"><button id="rAdd" class="pri">เพิ่มสินค้านี้</button></div>`;
     $('rAdd').onclick = () => { closeScan(); openForm(null, {code: c}); };
   }
   r.className = 'show'; void r.offsetWidth; r.className = 'show flash';
@@ -681,7 +863,7 @@ function openForm(it, preset, noFocus) {
   if (!it && v.code) codeChanged(true);
   else if (!it && !v.code && !noFocus) setTimeout(() => $('f_name').focus(), 50);
 }
-function showThumb() { const t = $('fTh'); t.style.backgroundImage = thumb ? `url('${thumb}')` : ''; t.textContent = thumb ? '' : '📦'; }
+function showThumb() { const t = $('fTh'); t.style.backgroundImage = thumb ? `url('${thumb}')` : ''; t.innerHTML = thumb ? '' : svg('box'); }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hide'));
 $('fScan').onclick = () => openScan('fill');
 
