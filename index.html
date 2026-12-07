@@ -19,6 +19,7 @@ button{cursor:pointer;border:0;background:none}
 .row1{display:flex;align-items:center;gap:10px}
 .logo{font-weight:800;font-size:20px;flex:1}
 .logo small{font-weight:500;font-size:13px;color:#aaa;margin-left:6px}
+#syncS{font-size:12px;color:#ddd;background:#ffffff1a;border-radius:99px;padding:5px 10px;white-space:nowrap;display:flex;align-items:center}
 #verH{font-weight:500;font-size:11px;color:#888;line-height:1.2}
 .ib{width:40px;height:40px;border-radius:12px;background:#ffffff14;color:#fff;font-size:19px;display:grid;place-items:center}
 .acts{display:grid;grid-template-columns:1.35fr 1fr;gap:10px;margin-top:12px}
@@ -124,6 +125,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <div class="bar">
   <div class="row1">
     <div class="logo"><span id="shopN">ร้านของฉัน</span><small id="cnt"></small><div id="verH"></div></div>
+    <span id="syncS" class="hide"></span>
     <button class="ib" id="syncB" title="โหลดใหม่">⟳</button>
     <button class="ib" id="setB" title="ตั้งค่า">⚙</button>
   </div>
@@ -227,7 +229,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v14';
+const APP_V = 'v15';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -283,7 +285,73 @@ function persist() {
   catch (e) { try { localStorage.setItem(LS, JSON.stringify(items.map(x => Object.assign({}, x, {thumb: ''})))); } catch (e2) {} }
 }
 function setItems(list) { items = list; index(); persist(); render(); }
+/* ---------- outbox: changes show at once, are sent to Google in the background, kept if the app closes ---------- */
+let outbox = [], flushing = false, needSync = false, outErr = '';
+try { outbox = JSON.parse(localStorage.getItem('shop_outbox') || '[]'); } catch (e) {}
+const idMap = {};
+function saveOutbox() { try { localStorage.setItem('shop_outbox', JSON.stringify(outbox)); } catch (e) {} showSync(); }
+function showSync() {
+  const el = $('syncS'); if (!el) return;
+  el.classList.toggle('hide', !outbox.length);
+  el.innerHTML = outErr ? `⚠ รอส่ง ${outbox.length}` : `<span class="spin" style="width:11px;height:11px;border-width:2px;margin-right:5px"></span>กำลังส่ง ${outbox.length}`;
+  el.title = outErr;
+}
+/** save locally now, send later. Returns the item as it is now on screen */
+function commit(o) {
+  if (o.id && idMap[o.id]) o = Object.assign({}, o, {id: idMap[o.id]}); // item got its real id meanwhile
+  const prev = o.id ? items.find(x => x.id === o.id) : null;
+  const it = Object.assign({}, prev || {}, o);
+  if (!it.id) it.id = 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  it.updatedAt = Date.now();
+  upsert(it);
+  outbox.push({fn: 'save', o: it}); saveOutbox(); flush();
+  return it;
+}
+function removeLater(id) {
+  id = idMap[id] || id;
+  setItems(items.filter(x => x.id !== id));
+  outbox.push({fn: 'remove', id}); saveOutbox(); flush();
+}
+async function flush() {
+  if (flushing) return;
+  flushing = true;
+  try {
+    while (outbox.length) {
+      const op = outbox[0];
+      try {
+        if (op.fn === 'save') {
+          const tid = op.o.id, real = idMap[tid] || tid;
+          const send = Object.assign({}, op.o, {id: real});
+          if (/^t/.test(real)) delete send.id; // not on the server yet
+          const r = await call('save', send);
+          if (r.dup) {
+            items = items.filter(x => x.id !== tid && x.id !== real); upsert(r.dup);
+            toast('ซ้ำ ไม่บันทึก: ' + (r.dup.name || r.dup.code), 3500);
+          } else if (r.item.id !== tid) {
+            idMap[tid] = r.item.id;
+            const i = items.findIndex(x => x.id === tid);
+            if (i >= 0) { items[i] = Object.assign({}, items[i], {id: r.item.id}); setItems(items); }
+          }
+        } else if (op.fn === 'remove') {
+          const id = idMap[op.id] || op.id;
+          if (!/^t/.test(id)) await call('remove', id);
+        }
+        outbox.shift(); outErr = ''; saveOutbox();
+      } catch (e) {
+        outErr = e.message; showSync();
+        setTimeout(flush, 5000); // offline or server busy: try again
+        return;
+      }
+    }
+  } finally {
+    flushing = false;
+    if (!outbox.length && needSync) { needSync = false; sync(); }
+  }
+}
+window.addEventListener('online', flush);
+
 async function sync(manual) {
+  if (outbox.length) { needSync = true; flush(); if (manual) toast('กำลังส่งข้อมูลที่ค้างอยู่ก่อน'); return; } // don't overwrite unsent changes
   if (manual) $('syncB').innerHTML = '<span class="spin" style="margin:0"></span>';
   try { setItems(await call('getAll')); if (manual) toast('อัปเดตแล้ว ' + items.length + ' รายการ'); }
   catch (e) {
@@ -517,18 +585,16 @@ async function quickAdd(code, hit) {
   if (hit) return itemCard(key, hit, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ');
   working.add(code);
   const cv = grabFrame();
-  card(key, `<div class="rN">${spinDark}กำลังบันทึก…</div><div class="rS">${esc(code)}</div>`);
   try {
-    const r = await call('save', {code, name: '', thumb: cv ? shrink(cv, 96, .7, true) : ''});
-    if (r.dup) { upsert(r.dup); return itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ'); }
-    upsert(r.item);
-    itemCard(key, r.item, '✓ บันทึกแล้ว', true);
-    const u = await enrich(r.item, cv);
+    const it = commit({code, name: '', thumb: cv ? shrink(cv, 96, .7, true) : ''});
+    itemCard(key, it, '✓ บันทึกแล้ว', true);
+    const u = await enrich(it, cv);
     if (u.name || u.brand || u.size) {
-      const r2 = await call('save', u);
-      if (r2.item) { upsert(r2.item); itemCard(key, r2.item, '✓ บันทึกแล้ว'); return; }
+      const cur2 = items.find(x => x.id === it.id || x.id === idMap[it.id]); // may have got its real id meanwhile
+      if (cur2) { const it2 = commit(Object.assign({}, u, {id: cur2.id})); itemCard(key, it2, '✓ บันทึกแล้ว'); }
+      return;
     }
-    itemCard(key, r.item, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (lastAiErr ? ' · ' + lastAiErr : ' กด ✏ ใส่ชื่อเอง'));
+    itemCard(key, it, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (lastAiErr ? ' · ' + lastAiErr : ' กด ✏ ใส่ชื่อเอง'));
   } catch (e) {
     card(key, `<div class="rN" style="color:var(--red)">บันทึกไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
   } finally { working.delete(code); }
@@ -571,11 +637,9 @@ async function savePending(p, code, quiet) {
     }
     const d = o.code ? find(o.code) : items.find(x => !x.code && norm(x.name) === norm(o.name) && norm(x.size) === norm(o.size));
     if (d) return cardKey === key ? itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + (d.name || d.code));
-    const r = await call('save', o);
-    if (r.dup) { upsert(r.dup); return cardKey === key ? itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + r.dup.name); }
-    upsert(r.item);
-    if (cardKey === key && !$('scan').classList.contains('hide')) itemCard(key, r.item, '✓ บันทึกแล้ว' + (o.code ? '' : ' (ไม่มีบาร์โค้ด)') + (!o.name && why ? ' · ' + why : ''));
-    else toast('✓ บันทึก ' + (r.item.name || r.item.code));
+    const it = commit(o);
+    if (cardKey === key && !$('scan').classList.contains('hide')) itemCard(key, it, '✓ บันทึกแล้ว' + (o.code ? '' : ' (ไม่มีบาร์โค้ด)') + (!o.name && why ? ' · ' + why : ''));
+    else toast('✓ บันทึก ' + (it.name || it.code));
   } catch (e) {
     say(`<div class="rN" style="color:var(--red)">ไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`, 'บันทึกไม่สำเร็จ: ' + e.message);
   }
@@ -604,7 +668,9 @@ function showRes(c, it) {
 /* ================= form ================= */
 const F = ['code', 'name', 'brand', 'size', 'category', 'price', 'cost', 'marketPrice', 'note'];
 let cur = null, thumb = '';
+let formSeq = 0;
 function openForm(it, preset, noFocus) {
+  formSeq++;
   cur = it || null; thumb = it ? it.thumb || '' : '';
   const v = it || preset || {};
   F.forEach(k => $('f_' + k).value = v[k] == null ? '' : v[k]);
@@ -657,23 +723,23 @@ function shrink(img, max, q, square) {
 $('fileI').onchange = async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  busy(true, 'AI กำลังอ่านฉลาก…');
+  // reads in the background: the form stays usable (type the price meanwhile)
+  const b = $('aiB'), label = b.innerHTML, seq = ++formSeq;
+  b.disabled = true; b.innerHTML = '<span class="spin" style="border-color:#0002;border-top-color:#333"></span>AI กำลังอ่านฉลาก…<span>กรอกราคาไปก่อนได้เลย</span>';
   try {
     const img = await loadImg(f);
     thumb = shrink(img, 96, .7, true); showThumb();
     const r = await call('aiRead', shrink(img, 1280, .82).split(',')[1], $('f_code').value.trim());
-    if (!r || r.error) {
-      toast(r && r.error === 'nokey' ? 'ยังไม่ได้ใส่ Gemini key' : r && /http429/.test(r.error) ? 'AI ใช้งานถี่เกินไป รอสักครู่แล้วลองใหม่' : 'AI อ่านไม่สำเร็จ (' + (r && r.error) + ')', 4000);
-      return;
-    }
+    if (seq !== formSeq) return; // form was closed or another item opened
+    if (!r || r.error) { toast(aiErr(r) || 'AI อ่านไม่สำเร็จ', 4000); return; }
     let n = 0;
-    ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => { const v = String(r[k] || '').trim(); if (v) { $('f_' + k).value = v; n++; } });
+    ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => { const v = String(r[k] || '').trim(); if (v && !$('f_' + k).value.trim()) { $('f_' + k).value = v; n++; } });
     const rc = String(r.code || '').replace(/\D/g, '');
     if (rc && !$('f_code').value.trim() && validEan(rc)) { $('f_code').value = rc; codeChanged(false); }
     toast(n ? '✓ AI กรอกให้แล้ว ตรวจและใส่ราคาขาย' : 'AI อ่านชื่อไม่ออก ลองถ่ายใกล้ๆ ให้ชัดขึ้น', 3500);
-    if (n) $('f_price').focus();
+    if (n && !$('f_price').value) $('f_price').focus();
   } catch (err) { toast('ผิดพลาด: ' + err.message, 4000); }
-  finally { busy(false); }
+  finally { b.disabled = false; b.innerHTML = label; }
 };
 
 /* save / delete */
@@ -685,24 +751,15 @@ $('saveB').onclick = async () => {
   if (d && (!cur || d.id !== cur.id)) { toast('รหัสนี้มีแล้ว ไม่บันทึกซ้ำ'); return; }
   if (!o.code && !cur && items.some(x => !x.code && norm(x.name) === norm(o.name) && norm(x.size) === norm(o.size))) { toast('มีสินค้าชื่อและขนาดนี้แล้ว ไม่บันทึกซ้ำ'); return; }
   o.thumb = thumb; if (cur) o.id = cur.id;
-  const b = $('saveB'); b.disabled = true; b.innerHTML = '<span class="spin" style="border-color:#0003;border-top-color:#000"></span>บันทึก…';
-  try {
-    const r = await call('save', o);
-    if (r.dup) { toast('ซ้ำกับ "' + r.dup.name + '" — ไม่บันทึก', 3500); await sync(); return; }
-    const i = items.findIndex(x => x.id === r.item.id);
-    if (i >= 0) items[i] = r.item; else items.unshift(r.item);
-    setItems(items);
-    $('formD').classList.add('hide');
-    toast('✓ บันทึกแล้ว');
-  } catch (e) { toast('บันทึกไม่สำเร็จ: ' + e.message, 4000); }
-  finally { b.disabled = false; b.textContent = 'บันทึก'; }
+  commit(o);
+  $('formD').classList.add('hide');
+  toast('✓ บันทึกแล้ว');
 };
-$('delB').onclick = async () => {
+$('delB').onclick = () => {
   if (!cur || !confirm('ลบ "' + cur.name + '" ?')) return;
-  busy(true, 'กำลังลบ…');
-  try { await call('remove', cur.id); setItems(items.filter(x => x.id !== cur.id)); $('formD').classList.add('hide'); toast('ลบแล้ว'); }
-  catch (e) { toast('ลบไม่สำเร็จ: ' + e.message); }
-  finally { busy(false); }
+  removeLater(cur.id);
+  $('formD').classList.add('hide');
+  toast('ลบแล้ว');
 };
 
 /* ================= settings ================= */
@@ -729,10 +786,9 @@ $('sSave').onclick = async () => {
   const o = {name: $('sName').value.trim(), color: pickC, size: pickS, beep: $('sBeep').checked, vibe: $('sVibe').checked,
     showCost: $('sCost').checked, cats: $('sCats').value.trim()};
   setS(o);
-  busy(true, 'บันทึกการตั้งค่า…');
-  try { await call('saveSettings', o); toast('✓ บันทึกการตั้งค่าแล้ว'); $('setD').classList.add('hide'); }
-  catch (e) { toast('บันทึกในเครื่องแล้ว แต่ส่งขึ้น Google ไม่สำเร็จ: ' + e.message, 4500); }
-  finally { busy(false); }
+  $('setD').classList.add('hide');
+  toast('✓ บันทึกการตั้งค่าแล้ว');
+  call('saveSettings', o).catch(e => toast('ตั้งค่าใช้ในเครื่องนี้แล้ว แต่ส่งขึ้น Google ไม่สำเร็จ: ' + e.message, 4500));
 };
 function openSet() {
   $('sName').value = S.name; pickC = S.color; pickS = S.size;
@@ -797,6 +853,7 @@ $('syncB').onclick = () => sync(true);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
 applySettings();
 $('verP').textContent = $('verH').textContent = APP_V;
+showSync();
 call('info').then(i => { info = i; if (i.settings && Object.keys(i.settings).length) setS(i.settings); }).catch(() => {});
 sync();
 </script>
