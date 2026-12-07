@@ -63,7 +63,11 @@ button{cursor:pointer;border:0;background:none}
 .rBt{display:flex;gap:8px;margin-top:12px}
 .rBt button{flex:1;height:46px;border-radius:12px;background:#f0f0f3;font-weight:700}
 .rBt .pri{background:var(--y)}
-.manual{background:#ffffff1f;color:#fff;border-radius:12px;padding:9px 14px;font-size:14px;font-weight:600}
+#addBar{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:3;display:grid;grid-template-columns:1.3fr 1fr;gap:10px}
+#addBar button{height:64px;border-radius:16px;background:#ffffffe6;color:#111;font-weight:800;font-size:16px;line-height:1.2}
+#addBar #photoB{background:var(--y)}
+#addBar span{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px}
+#scan.adding #scanHint{bottom:calc(92px + env(safe-area-inset-bottom))}
 /* sheet */
 .dim{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -132,7 +136,6 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <div id="scan" class="hide">
   <div id="scanTop">
     <div id="scanTitle">เช็คราคา</div>
-    <button class="manual hide" id="manualB">⌨ พิมพ์เอง</button>
     <button class="ib hide" id="torchB">🔦</button>
     <button class="ib" id="scanX">✕</button>
   </div>
@@ -140,6 +143,10 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
   <div id="scanHint">เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ</div>
   <div id="scanMsg" class="hide"></div>
   <div id="res"></div>
+  <div id="addBar" class="hide">
+    <button id="photoB">📸 ถ่ายรูปฉลาก<span>ไม่มีบาร์โค้ด ให้ AI อ่าน</span></button>
+    <button id="manualB">⌨ พิมพ์เอง<span>กรอกข้อมูลเอง</span></button>
+  </div>
 </div>
 
 <!-- edit sheet -->
@@ -328,7 +335,8 @@ function beep() {
 async function openScan(mode) {
   scanMode = mode;
   $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : mode === 'add' ? 'สแกนสินค้าที่จะเพิ่ม' : 'สแกนรหัส';
-  $('manualB').classList.toggle('hide', mode !== 'add');
+  $('addBar').classList.toggle('hide', mode !== 'add');
+  $('scan').classList.toggle('adding', mode === 'add');
   $('res').className = ''; $('scanMsg').classList.add('hide');
   $('scan').classList.remove('hide');
   lastCode = ''; pend = '';
@@ -369,6 +377,7 @@ $('torchB').onclick = async () => {
 };
 $('scanX').onclick = closeScan;
 $('manualB').onclick = () => { closeScan(); openForm(null, {}); };
+$('photoB').onclick = () => { closeScan(); openForm(null, {}, true); $('aiB').click(); }; // opens the camera for the label photo right away
 
 function onCode(text) {
   const c = String(text || '').trim();
@@ -406,7 +415,7 @@ function showRes(c, it) {
 /* ================= form ================= */
 const F = ['code', 'name', 'brand', 'size', 'category', 'price', 'cost', 'marketPrice', 'note'];
 let cur = null, thumb = '';
-function openForm(it, preset) {
+function openForm(it, preset, noFocus) {
   cur = it || null; thumb = it ? it.thumb || '' : '';
   const v = it || preset || {};
   F.forEach(k => $('f_' + k).value = v[k] == null ? '' : v[k]);
@@ -415,7 +424,7 @@ function openForm(it, preset) {
   showThumb(); $('codeH').textContent = ''; $('codeH').className = 'hint';
   $('formD').classList.remove('hide');
   if (!it && v.code) codeChanged(true);
-  else if (!it && !v.code) setTimeout(() => $('f_name').focus(), 50);
+  else if (!it && !v.code && !noFocus) setTimeout(() => $('f_name').focus(), 50);
 }
 function showThumb() { const t = $('fTh'); t.style.backgroundImage = thumb ? `url('${thumb}')` : ''; t.textContent = thumb ? '' : '📦'; }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => $(b.dataset.close).classList.add('hide'));
