@@ -360,7 +360,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v23';
+const APP_V = 'v24';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -720,8 +720,10 @@ function onCode(text) {
   beep();
   if (scanMode === 'check') return showRes(c, hit);
   if (scanMode === 'add') {
-    if (pend1) { const p = pend1; pend1 = null; return savePending(p, c); } // step 2: join this code to the photo
-    return quickAdd(c, hit);
+    // step 2: join this code to the photo; either way the item is saved at once, so the camera closes
+    if (pend1) { const p = pend1; pend1 = null; savePending(p, c); } else quickAdd(c, hit);
+    setTimeout(() => { if (scanMode === 'add' && !pend1) closeScan(); }, 900);
+    return;
   }
   closeScan();
   $('f_code').value = c; codeChanged(true);
@@ -793,9 +795,11 @@ async function webFill(o) {
   ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => { if (!o[k]) o[k] = String(w[k] || '').trim(); });
   if (o.name && !/เว็บ/.test(o.note || '')) o.note = ((o.note || '') + ' ข้อมูลจากเว็บ (AI) ตรวจอีกที').trim();
 }
+const onScreen = key => cardKey === key && !$('scan').classList.contains('hide');
 async function quickAdd(code, hit) {
   if (working.has(code)) return;
   const key = 'c' + code; cardKey = key;
+  toast(hit ? 'มีสินค้านี้แล้ว ไม่บันทึกซ้ำ' + (hit.name ? ': ' + hit.name : '') : '✓ บันทึกแล้ว · AI กำลังหาชื่อ', 3000);
   if (hit) return itemCard(key, hit, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ');
   working.add(code);
   const cv = grabFrame();
@@ -805,10 +809,14 @@ async function quickAdd(code, hit) {
     const u = await enrich(it, cv);
     if (u.name || u.brand || u.size) {
       const cur2 = items.find(x => x.id === it.id || x.id === idMap[it.id]); // may have got its real id meanwhile
-      if (cur2) { const it2 = commit(Object.assign({}, u, {id: cur2.id})); itemCard(key, it2, '✓ บันทึกแล้ว'); }
+      if (cur2) {
+        const it2 = commit(Object.assign({}, u, {id: cur2.id}));
+        if (onScreen(key)) itemCard(key, it2, '✓ บันทึกแล้ว'); else toast('✓ ได้ชื่อแล้ว: ' + (it2.name || it2.code));
+      }
       return;
     }
-    itemCard(key, it, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (lastAiErr ? ' · ' + lastAiErr : ' กด ✏ ใส่ชื่อเอง'));
+    if (onScreen(key)) itemCard(key, it, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (lastAiErr ? ' · ' + lastAiErr : ' กด ✏ ใส่ชื่อเอง'));
+    else toast('ยังหาชื่อไม่เจอ' + (lastAiErr ? ' · ' + lastAiErr : ' แตะสินค้าเพื่อใส่ชื่อเอง'), 4000);
   } catch (e) {
     card(key, `<div class="rN" style="color:var(--red)">บันทึกไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
   } finally { working.delete(code); }
@@ -842,9 +850,10 @@ async function savePending(p, code, quiet) {
   // barcode known: save at once (no waiting), AI fills the name in afterwards
   if (code) {
     const d = find(code);
-    if (d) return cardKey === key ? itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + (d.name || d.code));
+    toast(d ? 'มีสินค้านี้แล้ว ไม่บันทึกซ้ำ' + (d.name ? ': ' + d.name : '') : '✓ บันทึกแล้ว · AI กำลังหาชื่อ', 3000);
+    if (d) return cardKey === key ? itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : null;
     const it = commit({code, name: '', thumb: p.thumb});
-    if (cardKey === key) itemCard(key, it, '✓ บันทึกแล้ว · ถ่ายชิ้นต่อไปได้เลย', true);
+    if (cardKey === key) itemCard(key, it, '✓ บันทึกแล้ว', true);
     try {
       const ai = await p.aiP, g = ai && !ai.error ? ai : {}, u = {};
       ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => u[k] = String(g[k] || '').trim());
@@ -858,8 +867,9 @@ async function savePending(p, code, quiet) {
         const fill = {id: cur.id};
         Object.keys(u).forEach(k => { if (u[k] && !cur[k]) fill[k] = u[k]; });
         const it2 = commit(Object.assign({}, cur, fill));
-        if (cardKey === key) itemCard(key, it2, '✓ บันทึกแล้ว'); else toast('✓ ' + it2.name);
-      } else if (cardKey === key) itemCard(key, cur, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (why ? ' · ' + why : ''));
+        if (onScreen(key)) itemCard(key, it2, '✓ บันทึกแล้ว'); else toast('✓ ได้ชื่อแล้ว: ' + (it2.name || it2.code));
+      } else if (onScreen(key)) itemCard(key, cur, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (why ? ' · ' + why : ''));
+      else toast('ยังหาชื่อไม่เจอ' + (why ? ' · ' + why : ' แตะสินค้าเพื่อใส่ชื่อเอง'), 4000);
     } catch (e) {}
     return;
   }
