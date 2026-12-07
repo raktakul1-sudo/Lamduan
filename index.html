@@ -351,7 +351,7 @@ textarea.in{height:72px;padding:11px 13px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
-const APP_V = 'v20';
+const APP_V = 'v21';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -744,8 +744,9 @@ function itemCard(key, it, msg, loading) {
     <div style="min-width:0"><div class="rN">${esc(it.name || (loading ? 'กำลังหาชื่อสินค้า…' : '(ยังไม่มีชื่อ)'))}</div>
     <div class="rS">${loading ? spinDark : ''}${esc(msg)}${it.code ? ' · ' + esc(it.code) : ''}</div></div></div>
     ${hasPrice(it.price) ? `<div class="rP" style="font-size:40px">${money(it.price)}<small>บาท</small></div>` : ''}
-    <div class="rBt"><button class="pri" data-edit="${esc(it.id)}">✏ ${hasPrice(it.price) ? 'แก้ไข' : 'ใส่ราคา / แก้ไข'}</button></div>`);
+    <div class="rBt"><button class="pri" data-edit="${esc(it.id)}">✏ ${hasPrice(it.price) ? 'แก้ไข' : 'ใส่ราคา / แก้ไข'}</button>${scanMode === 'add' ? '<button data-done>✓ เสร็จ ปิดกล้อง</button>' : ''}</div>`);
 }
+$('res').addEventListener('click', e => { if (e.target.closest('[data-done]')) closeScan(); });
 $('res').addEventListener('click', e => {
   const b = e.target.closest('[data-edit]'); if (!b) return;
   const it = items.find(x => x.id === b.dataset.edit); if (!it) return;
@@ -756,7 +757,7 @@ function aiErr(ai) {
   if (!e) return '';
   if (e === 'nokey') return 'AI: ยังไม่ได้ใส่ Gemini key (⚙ ตั้งค่า)';
   if (/429/.test(e)) return 'AI: ใช้งานถี่เกินไป รอสักครู่';
-  if (/400|401|403/.test(e)) return 'AI: คีย์ Gemini ไม่ถูกต้อง ลองขอคีย์ใหม่';
+  if (/400|401|403/.test(e)) return 'AI: คีย์ Gemini ใช้ไม่ได้ — ขอคีย์ใหม่ แล้วใส่ใน ⚙ ตั้งค่า';
   if (/404/.test(e)) return 'AI: รุ่น AI ใช้ไม่ได้ (ต้องอัปเดต Code.gs)';
   if (e === 'parse') return 'AI: อ่านคำตอบไม่ได้';
   if (/unknown/.test(e)) return 'ต้องอัปเดต Code.gs ใน Apps Script ก่อน';
