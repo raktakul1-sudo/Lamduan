@@ -186,6 +186,18 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
   </div>
 </div>
 
+<!-- shop PIN -->
+<div class="dim hide" id="pinD" style="align-items:center;z-index:55">
+  <div class="sheet" style="border-radius:22px;max-width:360px;margin:16px;text-align:center">
+    <div style="font-size:40px">🔒</div>
+    <b style="font-size:20px">ใส่รหัสร้าน</b>
+    <p style="color:var(--mut);font-size:14px;margin:6px 0 14px">ใส่ครั้งเดียว มือถือจะจำไว้</p>
+    <input class="in" id="pinI" type="password" inputmode="numeric" autocomplete="off" style="text-align:center;font-size:26px;letter-spacing:8px;height:58px">
+    <div class="hint bad" id="pinMsg" style="text-align:center"></div>
+    <button class="btn pri" id="pinB" style="width:100%;margin-top:10px">เข้าร้าน</button>
+  </div>
+</div>
+
 <div id="toast"></div>
 <div id="busy" class="hide"><div><span class="spin"></span><span id="busyT">กำลังทำงาน…</span></div></div>
 
@@ -201,21 +213,36 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbyXrYg0ZitN8DOY5rMibEv7
 })();
 async function call(fn, ...args) {
   const t = localStorage.getItem('shop_key') || '';
+  if (!t) { askKey(); throw new Error('ใส่รหัสร้านก่อน'); }
+  const ac = new AbortController(), timer = setTimeout(() => ac.abort(), fn === 'aiRead' ? 60000 : 25000);
   let r;
   try {
-    r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({t, fn, args})});
-  } catch (e) { throw new Error('ต่อเน็ตไม่ได้'); }
+    r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({t, fn, args}), signal: ac.signal});
+  } catch (e) {
+    throw new Error(e.name === 'AbortError' ? 'เซิร์ฟเวอร์ไม่ตอบ ลองกด ⟳ อีกครั้ง' : 'ต่อเน็ตไม่ได้ หรือ Apps Script ยังไม่ได้ Deploy เวอร์ชันใหม่');
+  } finally { clearTimeout(timer); }
   let j;
   try { j = await r.json(); } catch (e) { throw new Error('เซิร์ฟเวอร์ตอบผิดรูปแบบ (ตั้งสิทธิ์ Deploy เป็น "ทุกคน" หรือยัง?)'); }
-  if (j.error === 'auth') { askKey(); throw new Error('รหัสเชื่อมต่อไม่ถูกต้อง'); }
+  if (j.error === 'auth') { localStorage.removeItem('shop_key'); askKey('รหัสไม่ถูกต้อง ลองใหม่'); throw new Error('รหัสร้านไม่ถูกต้อง'); }
   if (j.error) throw new Error(j.error);
   return j.ok;
 }
-let asking = false;
-function askKey() {
-  if (asking) return; asking = true;
-  const k = prompt('ใส่รหัสเชื่อมต่อร้าน (ใส่ครั้งเดียว)');
-  if (k && k.trim()) { localStorage.setItem('shop_key', k.trim()); location.reload(); }
+function askKey(msg) {
+  $('pinMsg').textContent = msg || '';
+  $('pinD').classList.remove('hide');
+  setTimeout(() => $('pinI').focus(), 50);
+}
+async function submitPin() {
+  const k = $('pinI').value.trim(); if (!k) return;
+  localStorage.setItem('shop_key', k);
+  $('pinB').disabled = true; $('pinMsg').textContent = 'กำลังตรวจรหัส…';
+  try {
+    setItems(await call('getAll'));
+    $('pinD').classList.add('hide'); $('pinI').value = '';
+    call('info').then(i => info = i).catch(() => {});
+    toast('✓ เชื่อมต่อร้านแล้ว');
+  } catch (e) { if ($('pinD').classList.contains('hide')) askKey(); $('pinMsg').textContent = e.message; }
+  finally { $('pinB').disabled = false; }
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').toLowerCase().replace(/[\s()\-.,]/g, '');
@@ -254,7 +281,10 @@ function setItems(list) { items = list; index(); persist(); render(); }
 async function sync(manual) {
   if (manual) $('syncB').innerHTML = '<span class="spin" style="margin:0"></span>';
   try { setItems(await call('getAll')); if (manual) toast('อัปเดตแล้ว ' + items.length + ' รายการ'); }
-  catch (e) { toast('โหลดข้อมูลไม่ได้: ' + e.message); }
+  catch (e) {
+    if (!items.length) $('list').innerHTML = `<div class="empty">โหลดข้อมูลไม่ได้<br><small>${esc(e.message)}</small><br><br><button class="btn pri" style="max-width:220px" onclick="sync(true)">ลองใหม่</button></div>`;
+    else toast('โหลดข้อมูลไม่ได้: ' + e.message, 4000);
+  }
   finally { $('syncB').textContent = '⟳'; }
 }
 
@@ -536,8 +566,10 @@ $('checkB').onclick = () => openScan('check');
 $('addB').onclick = () => openScan('add');
 $('syncB').onclick = () => sync(true);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
-call('info').then(i => info = i).catch(() => {});
-sync();
+$('pinB').onclick = submitPin;
+$('pinI').addEventListener('keydown', e => { if (e.key === 'Enter') submitPin(); });
+if (!localStorage.getItem('shop_key')) { if (!items.length) $('list').innerHTML = '<div class="empty">ใส่รหัสร้านเพื่อเริ่ม</div>'; askKey(); }
+else { call('info').then(i => info = i).catch(() => {}); sync(); }
 </script>
 </body>
 </html>
