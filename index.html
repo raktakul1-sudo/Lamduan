@@ -437,10 +437,22 @@ $('res').addEventListener('click', e => {
   const it = items.find(x => x.id === b.dataset.edit); if (!it) return;
   closeScan(); openForm(it);
 });
+function aiErr(ai) {
+  const e = String(ai && ai.error || '');
+  if (!e) return '';
+  if (e === 'nokey') return 'AI: ยังไม่ได้ใส่ Gemini key (⚙ ตั้งค่า)';
+  if (/429/.test(e)) return 'AI: ใช้งานถี่เกินไป รอสักครู่';
+  if (/400|401|403/.test(e)) return 'AI: คีย์ Gemini ไม่ถูกต้อง ลองขอคีย์ใหม่';
+  if (/404/.test(e)) return 'AI: รุ่น AI ใช้ไม่ได้ (ต้องอัปเดต Code.gs)';
+  if (e === 'parse') return 'AI: อ่านคำตอบไม่ได้';
+  return 'AI: ' + e;
+}
+let lastAiErr = '';
 async function enrich(rec, cv) {
   const [off, ai] = await Promise.all([
     rec.code ? call('lookup', rec.code).catch(() => null) : null,
-    info.hasKey && cv ? call('aiRead', shrink(cv, 1280, .82).split(',')[1], rec.code).catch(() => null) : null]);
+    cv ? call('aiRead', shrink(cv, 1280, .82).split(',')[1], rec.code).catch(e => ({error: e.message})) : null]);
+  lastAiErr = aiErr(ai);
   const g = ai && !ai.error ? ai : {}, u = Object.assign({}, rec);
   ['name', 'brand', 'size'].forEach(k => { if (!u[k]) u[k] = String(g[k] || '').trim() || (off && off[k]) || ''; });
   if (!u.category) u.category = String(g.category || '').trim();
@@ -464,7 +476,7 @@ async function quickAdd(code, hit) {
       const r2 = await call('save', u);
       if (r2.item) { upsert(r2.item); itemCard(key, r2.item, '✓ บันทึกแล้ว'); return; }
     }
-    itemCard(key, r.item, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ กด 📸 ถ่ายฉลากหรือใส่เอง');
+    itemCard(key, r.item, '✓ บันทึกแล้ว — ยังหาชื่อไม่เจอ' + (lastAiErr ? ' · ' + lastAiErr : ' กด ✏ ใส่ชื่อเอง'));
   } catch (e) {
     card(key, `<div class="rN" style="color:var(--red)">บันทึกไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`);
   } finally { working.delete(code); }
@@ -478,7 +490,6 @@ function setStep(n) {
 }
 function shot() {
   if (!running) return;
-  if (!info.hasKey) { toast('ใส่ Gemini key ใน ⚙ ตั้งค่า ก่อน'); return; }
   const cv = grabFrame(); if (!cv) return;
   beep();
   if (pend1) { const old = pend1; pend1 = null; savePending(old, '', true); } // previous photo had no barcode
@@ -500,15 +511,16 @@ async function savePending(p, code, quiet) {
     const o = {code: code || (rc.length >= 8 && validEan(rc) ? rc : ''), thumb: p.thumb};
     ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => o[k] = String(g[k] || '').trim());
     if (o.code && !o.name) { const off = await call('lookup', o.code).catch(() => null); if (off) ['name', 'brand', 'size'].forEach(k => o[k] = o[k] || off[k] || ''); }
+    const why = aiErr(ai);
     if (!o.name && !o.code) {
-      return say(`<div class="rN">อ่านชื่อไม่ออก — ไม่ได้บันทึก</div><div class="rS">${/429/.test(ai && ai.error || '') ? 'AI ใช้งานถี่เกินไป รอสักครู่' : 'ถ่ายใกล้ๆ ให้เห็นชื่อชัดๆ แล้วกด 📸 ใหม่'}</div>`, quiet ? 'รูปก่อนหน้าอ่านชื่อไม่ออก ไม่ได้บันทึก' : '');
+      return say(`<div class="rN">อ่านชื่อไม่ออก — ไม่ได้บันทึก</div><div class="rS">${esc(why || 'ถ่ายใกล้ๆ ให้เห็นชื่อชัดๆ แล้วกด 📸 ใหม่')}</div>`, quiet ? 'รูปก่อนหน้าอ่านชื่อไม่ออก ไม่ได้บันทึก' : '');
     }
     const d = o.code ? find(o.code) : items.find(x => !x.code && norm(x.name) === norm(o.name) && norm(x.size) === norm(o.size));
     if (d) return cardKey === key ? itemCard(key, d, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + (d.name || d.code));
     const r = await call('save', o);
     if (r.dup) { upsert(r.dup); return cardKey === key ? itemCard(key, r.dup, 'มีสินค้านี้แล้ว — ไม่บันทึกซ้ำ') : toast('ซ้ำ ไม่บันทึก: ' + r.dup.name); }
     upsert(r.item);
-    if (cardKey === key && !$('scan').classList.contains('hide')) itemCard(key, r.item, '✓ บันทึกแล้ว' + (o.code ? '' : ' (ไม่มีบาร์โค้ด)'));
+    if (cardKey === key && !$('scan').classList.contains('hide')) itemCard(key, r.item, '✓ บันทึกแล้ว' + (o.code ? '' : ' (ไม่มีบาร์โค้ด)') + (!o.name && why ? ' · ' + why : ''));
     else toast('✓ บันทึก ' + (r.item.name || r.item.code));
   } catch (e) {
     say(`<div class="rN" style="color:var(--red)">ไม่สำเร็จ</div><div class="rS">${esc(e.message)}</div>`, 'บันทึกไม่สำเร็จ: ' + e.message);
