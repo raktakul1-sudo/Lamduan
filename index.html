@@ -69,6 +69,7 @@ button{cursor:pointer;border:0;background:none}
 #addBar #photoB{background:var(--y)}
 #addBar span{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px}
 #scan.adding #scanHint{top:156px;bottom:auto}
+#scan.adding #qr-shaded-region{display:none!important}
 .stp{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--y);color:#111;font-weight:900;margin-right:6px}
 /* sheet */
 .dim{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
@@ -213,6 +214,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
     <button class="btn" id="sheetB">📊 เปิด Google Sheet (ดาวน์โหลด Excel ได้)</button>
     <button class="btn" id="impB">📥 นำเข้าจากไฟล์ Excel / CSV</button>
     <input type="file" id="impI" accept=".xlsx,.xls,.csv" class="hide">
+    <p style="margin-top:18px;text-align:center;opacity:.6" id="verP"></p>
     <p>ใช้ย้ายข้อมูลจากหน้าเดิม: กด "ส่งออก Excel" ที่หน้าเดิม แล้วเลือกไฟล์นั้นที่นี่ รายการที่รหัสซ้ำจะถูกข้าม</p>
   </div>
 </div>
@@ -224,6 +226,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
+const APP_V = '7 ธ.ค. 22:55';
 const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
 let S = DEF_S;
 try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
@@ -350,10 +353,10 @@ async function openScan(mode) {
   try {
     qr = qr || new Html5Qrcode('reader', {formatsToSupport: FORMATS(), verbose: false,
       experimentalFeatures: {useBarCodeDetectorIfSupported: true}});
-    const cfg = {fps: 15};
-    // check mode: aiming frame. add mode: whole view (the same view is used for the product photo)
-    // square box: barcodes fit whether held upright or sideways
-    if (mode !== 'add') cfg.qrbox = (w, h) => { const s = Math.floor(Math.min(w * .86, h * .7)); return {width: s, height: s}; };
+    // square box (barcodes fit upright or sideways); reading only the box keeps iPhone fast.
+    // In add mode the box shading is hidden so the whole view is free for the product photo.
+    const cfg = {fps: 'BarcodeDetector' in window ? 15 : 10,
+      qrbox: (w, h) => { const s = Math.floor(Math.min(w * .86, h * .7)); return {width: s, height: s}; }};
     await qr.start({facingMode: 'environment'}, Object.assign(cfg, {
       videoConstraints: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}
     }), onCode, () => {});
@@ -393,16 +396,17 @@ async function startRot() {
     if (!running) return;
     const v = document.querySelector('#reader video');
     if (!v || !v.videoWidth) return;
-    const s = Math.min(1, 800 / Math.max(v.videoWidth, v.videoHeight));
-    const w = Math.round(v.videoWidth * s), h = Math.round(v.videoHeight * s);
-    cv.width = h; cv.height = w;
+    // centre square only, at most 600 px, turned 90°
+    const side = Math.floor(Math.min(v.videoWidth, v.videoHeight) * .86), n = Math.min(side, 600);
+    const sx = (v.videoWidth - side) / 2, sy = (v.videoHeight - side) / 2;
+    cv.width = cv.height = n;
     const g = cv.getContext('2d');
-    g.setTransform(0, 1, -1, 0, h, 0); g.drawImage(v, 0, 0, w, h); g.setTransform(1, 0, 0, 1, 0, 0);
+    g.setTransform(0, 1, -1, 0, n, 0); g.drawImage(v, sx, sy, side, side, 0, 0, n, n); g.setTransform(1, 0, 0, 1, 0, 0);
     try {
       const r = zx.decodeWithState(new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv))));
       if (r) onCode(r.getText());
     } catch (e) {}
-  }, 300);
+  }, 450);
 }
 function scanErr(h) { const m = $('scanMsg'); m.innerHTML = h; m.classList.remove('hide'); }
 async function closeScan() {
@@ -791,6 +795,7 @@ $('addB').onclick = () => openScan('add');
 $('syncB').onclick = () => sync(true);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
 applySettings();
+$('verP').textContent = 'เวอร์ชันแอป ' + APP_V;
 call('info').then(i => { info = i; if (i.settings && Object.keys(i.settings).length) setS(i.settings); }).catch(() => {});
 sync();
 </script>
