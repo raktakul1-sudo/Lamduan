@@ -57,7 +57,7 @@ button{cursor:pointer;border:0;background:none}
 .rTop{display:flex;gap:12px;align-items:center}
 .rN{font-weight:750;font-size:19px;line-height:1.3}
 .rS{font-size:14px;color:var(--mut)}
-.rP{font-size:54px;font-weight:900;letter-spacing:-1px;line-height:1.1;margin-top:6px}
+.rP{font-size:var(--ps,54px);font-weight:900;letter-spacing:-1px;line-height:1.1;margin-top:6px}
 .rP small{font-size:24px;font-weight:700;margin-left:4px}
 .rNo{font-size:22px;font-weight:800;color:var(--red);margin-top:6px}
 .rBt{display:flex;gap:8px;margin-top:12px}
@@ -94,6 +94,14 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 .set p{font-size:14px;color:var(--mut);margin:4px 0 0}
 .set a{color:#0b63c5}
 .set .btn{margin-top:10px;width:100%}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:38px;height:38px;border-radius:50%;border:2px solid var(--line)}
+.sw button.on{outline:3px solid var(--ink);outline-offset:2px}
+.seg{display:flex;background:#f0f0f3;border-radius:12px;padding:3px}
+.seg button{flex:1;height:40px;border-radius:10px;font-weight:600;font-size:14px}
+.seg button.on{background:#fff;box-shadow:0 1px 3px #0002}
+.tg{display:flex;align-items:center;justify-content:space-between;padding:12px 2px;border-bottom:1px solid var(--line);font-size:15px}
+.tg input{width:22px;height:22px;accent-color:var(--ink)}
 /* toast */
 #toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-150%);z-index:50;background:var(--ink);color:#fff;padding:11px 18px;border-radius:14px;font-size:15px;box-shadow:0 6px 20px #0005;transition:transform .2s;max-width:92vw;text-align:center}
 #toast.show{transform:translate(-50%,0)}
@@ -107,7 +115,7 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 
 <div class="bar">
   <div class="row1">
-    <div class="logo">ร้านของฉัน<small id="cnt"></small></div>
+    <div class="logo"><span id="shopN">ร้านของฉัน</span><small id="cnt"></small></div>
     <button class="ib" id="syncB" title="โหลดใหม่">⟳</button>
     <button class="ib" id="setB" title="ตั้งค่า">⚙</button>
   </div>
@@ -173,6 +181,20 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <div class="dim hide" id="setD">
   <div class="sheet set">
     <div class="sh"><b>ตั้งค่า</b><button class="x" data-close="setD">✕</button></div>
+    <label>ชื่อร้าน</label>
+    <input class="in" id="sName" autocomplete="off">
+    <label>สีหลัก</label>
+    <div class="sw" id="sColor"></div>
+    <label>ขนาดตัวเลขราคาตอนสแกน</label>
+    <div class="seg" id="sSize"><button data-v="40">เล็ก</button><button data-v="54">กลาง</button><button data-v="72">ใหญ่</button><button data-v="92">ใหญ่มาก</button></div>
+    <div class="tg"><span>เสียงปี๊บตอนสแกน</span><input type="checkbox" id="sBeep"></div>
+    <div class="tg"><span>สั่นตอนสแกน</span><input type="checkbox" id="sVibe"></div>
+    <div class="tg"><span>แสดงราคาทุนตอนสแกน</span><input type="checkbox" id="sCost"></div>
+    <label>หมวดหมู่ที่ใช้บ่อย (คั่นด้วย ,)</label>
+    <input class="in" id="sCats" placeholder="เช่น เครื่องดื่ม, ขนม, เครื่องปรุง" autocomplete="off">
+    <button class="btn pri" id="sSave">💾 บันทึกการตั้งค่า</button>
+    <p>บันทึกไว้ใน Google — มือถือทุกเครื่องใช้ค่าเดียวกัน</p>
+    <hr style="border:0;border-top:1px solid var(--line);margin:22px 0 4px">
     <label>Gemini API key (สำหรับให้ AI อ่านฉลาก — ฟรี)</label>
     <input class="in" id="keyI" type="password" placeholder="วางคีย์ที่นี่" autocomplete="off">
     <p id="keyS"></p>
@@ -186,18 +208,6 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
   </div>
 </div>
 
-<!-- shop PIN -->
-<div class="dim hide" id="pinD" style="align-items:center;z-index:55">
-  <div class="sheet" style="border-radius:22px;max-width:360px;margin:16px;text-align:center">
-    <div style="font-size:40px">🔒</div>
-    <b style="font-size:20px">ใส่รหัสร้าน</b>
-    <p style="color:var(--mut);font-size:14px;margin:6px 0 14px">ใส่ครั้งเดียว มือถือจะจำไว้</p>
-    <input class="in" id="pinI" type="password" inputmode="numeric" autocomplete="off" style="text-align:center;font-size:26px;letter-spacing:8px;height:58px">
-    <div class="hint bad" id="pinMsg" style="text-align:center"></div>
-    <button class="btn pri" id="pinB" style="width:100%;margin-top:10px">เข้าร้าน</button>
-  </div>
-</div>
-
 <div id="toast"></div>
 <div id="busy" class="hide"><div><span class="spin"></span><span id="busyT">กำลังทำงาน…</span></div></div>
 
@@ -205,44 +215,26 @@ textarea.in{height:70px;padding:10px 12px;resize:vertical}
 <script>
 /* ================= helpers ================= */
 const $ = id => document.getElementById(id);
+const DEF_S = {name: 'ร้านของฉัน', color: '#FFC107', size: 54, beep: true, vibe: true, showCost: false, cats: ''};
+let S = DEF_S;
+try { S = Object.assign({}, DEF_S, JSON.parse(localStorage.getItem('shop_settings') || '{}')); } catch (e) {}
 /* server = Google Apps Script web app (data in Google Sheets) */
 const API_URL = 'https://script.google.com/macros/s/AKfycbyXrYg0ZitN8DOY5rMibEv7FETW03lggaoz278TBQCoWKQ--a9yl4V7LYYwbJPLbK2Hlg/exec';
-(function () { // link with #k=<รหัส> stores the key once, then hides it from the address bar
-  const m = location.hash.match(/k=([\w-]+)/);
-  if (m) { localStorage.setItem('shop_key', m[1]); history.replaceState(null, '', location.pathname + location.search); }
-})();
+if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+localStorage.removeItem('shop_key');
 async function call(fn, ...args) {
-  const t = localStorage.getItem('shop_key') || '';
-  if (!t) { askKey(); throw new Error('ใส่รหัสร้านก่อน'); }
   const ac = new AbortController(), timer = setTimeout(() => ac.abort(), fn === 'aiRead' ? 60000 : 25000);
   let r;
   try {
-    r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({t, fn, args}), signal: ac.signal});
+    r = await fetch(API_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({fn, args}), signal: ac.signal});
   } catch (e) {
     throw new Error(e.name === 'AbortError' ? 'เซิร์ฟเวอร์ไม่ตอบ ลองกด ⟳ อีกครั้ง' : 'ต่อเน็ตไม่ได้ หรือ Apps Script ยังไม่ได้ Deploy เวอร์ชันใหม่');
   } finally { clearTimeout(timer); }
   let j;
   try { j = await r.json(); } catch (e) { throw new Error('เซิร์ฟเวอร์ตอบผิดรูปแบบ (ตั้งสิทธิ์ Deploy เป็น "ทุกคน" หรือยัง?)'); }
-  if (j.error === 'auth') { localStorage.removeItem('shop_key'); askKey('รหัสไม่ถูกต้อง ลองใหม่'); throw new Error('รหัสร้านไม่ถูกต้อง'); }
+  if (j.error === 'auth') throw new Error('Apps Script ยังใช้โค้ดที่มีรหัสอยู่ — วาง Code.gs ใหม่แล้ว Deploy เวอร์ชันใหม่');
   if (j.error) throw new Error(j.error);
   return j.ok;
-}
-function askKey(msg) {
-  $('pinMsg').textContent = msg || '';
-  $('pinD').classList.remove('hide');
-  setTimeout(() => $('pinI').focus(), 50);
-}
-async function submitPin() {
-  const k = $('pinI').value.trim(); if (!k) return;
-  localStorage.setItem('shop_key', k);
-  $('pinB').disabled = true; $('pinMsg').textContent = 'กำลังตรวจรหัส…';
-  try {
-    setItems(await call('getAll'));
-    $('pinD').classList.add('hide'); $('pinI').value = '';
-    call('info').then(i => info = i).catch(() => {});
-    toast('✓ เชื่อมต่อร้านแล้ว');
-  } catch (e) { if ($('pinD').classList.contains('hide')) askKey(); $('pinMsg').textContent = e.message; }
-  finally { $('pinB').disabled = false; }
 }
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s || '').toLowerCase().replace(/[\s()\-.,]/g, '');
@@ -297,7 +289,8 @@ function render() {
   const np = items.filter(x => !hasPrice(x.price)).length;
   $('chips').innerHTML = [['', 'ทั้งหมด'], ...(np ? [['__np', '⚠ ยังไม่มีราคา ' + np]] : []), ...cats.map(c => [c, c])]
     .map(([v, t]) => `<button class="chip${v === cat ? ' on' : ''}" data-c="${esc(v)}">${esc(t)}</button>`).join('');
-  $('cats').innerHTML = cats.map(c => `<option value="${esc(c)}">`).join('');
+  const pre = String(S.cats || '').split(',').map(s => s.trim()).filter(Boolean);
+  $('cats').innerHTML = [...new Set([...pre, ...cats])].map(c => `<option value="${esc(c)}">`).join('');
   const q = norm($('q').value);
   let L = items.filter(x => (!cat || (cat === '__np' ? !hasPrice(x.price) : x.category === cat)) &&
     (!q || norm(x.name + x.brand + x.size + x.category).includes(q) || String(x.code).includes(q)));
@@ -324,12 +317,13 @@ const FORMATS = () => [
   Html5QrcodeSupportedFormats.QR_CODE];
 function beep() {
   try {
+    if (!S.beep) throw 0;
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     const o = audio.createOscillator(), g = audio.createGain();
     o.frequency.value = 1800; g.gain.value = .08; o.connect(g); g.connect(audio.destination);
     o.start(); o.stop(audio.currentTime + .08);
   } catch (e) {}
-  if (navigator.vibrate) navigator.vibrate(60);
+  if (S.vibe && navigator.vibrate) navigator.vibrate(60);
 }
 async function openScan(mode) {
   scanMode = mode;
@@ -398,6 +392,7 @@ function showRes(c, it) {
     r.innerHTML = `<div class="rTop">${it.thumb ? `<div class="th" style="background-image:url('${esc(it.thumb)}')"></div>` : ''}
       <div><div class="rN">${esc(it.name || '(ไม่มีชื่อ)')}</div><div class="rS">${esc([it.brand, it.size].filter(Boolean).join(' · '))} ${esc(c)}</div></div></div>
       ${hasPrice(it.price) ? `<div class="rP">${money(it.price)}<small>บาท</small></div>` : '<div class="rNo">ยังไม่ได้ตั้งราคา</div>'}
+      ${S.showCost && hasPrice(it.cost) ? `<div class="rS">ทุน ${money(it.cost)} บาท${hasPrice(it.price) ? ' · กำไร ' + money(Number(it.price) - Number(it.cost)) : ''}</div>` : ''}
       <div class="rBt"><button id="rEdit" class="${hasPrice(it.price) ? '' : 'pri'}">✏ ${hasPrice(it.price) ? 'แก้ไข' : 'ตั้งราคา'}</button></div>`;
     $('rEdit').onclick = () => { closeScan(); openForm(it); };
   } else {
@@ -508,7 +503,38 @@ $('delB').onclick = async () => {
 };
 
 /* ================= settings ================= */
+const COLORS = ['#FFC107', '#FF8A00', '#FF4D6D', '#2ECC71', '#22C3EE', '#4F7CFF', '#A06CFF', '#FFFFFF'];
+function applySettings() {
+  const r = document.documentElement.style;
+  r.setProperty('--y', S.color); r.setProperty('--ps', S.size + 'px');
+  $('shopN').textContent = S.name || 'ร้านของฉัน';
+  document.title = S.name || 'ร้านของฉัน';
+}
+function setS(o) {
+  S = Object.assign({}, DEF_S, o || {});
+  localStorage.setItem('shop_settings', JSON.stringify(S));
+  applySettings(); if (items.length) render();
+}
+let pickC = '', pickS = 54;
+function drawPick() {
+  $('sColor').innerHTML = COLORS.map(c => `<button data-c="${c}" style="background:${c}" class="${c === pickC ? 'on' : ''}"></button>`).join('');
+  document.querySelectorAll('#sSize button').forEach(b => b.classList.toggle('on', +b.dataset.v === pickS));
+}
+$('sColor').onclick = e => { const b = e.target.closest('button'); if (b) { pickC = b.dataset.c; drawPick(); } };
+$('sSize').onclick = e => { const b = e.target.closest('button'); if (b) { pickS = +b.dataset.v; drawPick(); } };
+$('sSave').onclick = async () => {
+  const o = {name: $('sName').value.trim(), color: pickC, size: pickS, beep: $('sBeep').checked, vibe: $('sVibe').checked,
+    showCost: $('sCost').checked, cats: $('sCats').value.trim()};
+  setS(o);
+  busy(true, 'บันทึกการตั้งค่า…');
+  try { await call('saveSettings', o); toast('✓ บันทึกการตั้งค่าแล้ว'); $('setD').classList.add('hide'); }
+  catch (e) { toast('บันทึกในเครื่องแล้ว แต่ส่งขึ้น Google ไม่สำเร็จ: ' + e.message, 4500); }
+  finally { busy(false); }
+};
 function openSet() {
+  $('sName').value = S.name; pickC = S.color; pickS = S.size;
+  $('sBeep').checked = S.beep; $('sVibe').checked = S.vibe; $('sCost').checked = S.showCost; $('sCats').value = S.cats;
+  drawPick();
   $('keyI').value = '';
   $('keyS').textContent = info.hasKey ? '✓ ใส่คีย์ไว้แล้ว (ใส่ใหม่เพื่อเปลี่ยน)' : 'ยังไม่ได้ใส่คีย์';
   $('setD').classList.remove('hide');
@@ -566,10 +592,9 @@ $('checkB').onclick = () => openScan('check');
 $('addB').onclick = () => openScan('add');
 $('syncB').onclick = () => sync(true);
 try { const c = JSON.parse(localStorage.getItem(LS) || 'null'); if (c) { items = c; index(); render(); } } catch (e) {}
-$('pinB').onclick = submitPin;
-$('pinI').addEventListener('keydown', e => { if (e.key === 'Enter') submitPin(); });
-if (!localStorage.getItem('shop_key')) { if (!items.length) $('list').innerHTML = '<div class="empty">ใส่รหัสร้านเพื่อเริ่ม</div>'; askKey(); }
-else { call('info').then(i => info = i).catch(() => {}); sync(); }
+applySettings();
+call('info').then(i => { info = i; if (i.settings && Object.keys(i.settings).length) setS(i.settings); }).catch(() => {});
+sync();
 </script>
 </body>
 </html>
