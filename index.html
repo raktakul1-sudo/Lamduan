@@ -352,7 +352,8 @@ async function openScan(mode) {
       experimentalFeatures: {useBarCodeDetectorIfSupported: true}});
     const cfg = {fps: 15};
     // check mode: aiming frame. add mode: whole view (the same view is used for the product photo)
-    if (mode !== 'add') cfg.qrbox = (w, h) => ({width: Math.floor(w * .84), height: Math.floor(Math.min(h * .42, w * .7))});
+    // square box: barcodes fit whether held upright or sideways
+    if (mode !== 'add') cfg.qrbox = (w, h) => { const s = Math.floor(Math.min(w * .86, h * .7)); return {width: s, height: s}; };
     await qr.start({facingMode: 'environment'}, Object.assign(cfg, {
       videoConstraints: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}
     }), onCode, () => {});
@@ -445,6 +446,7 @@ function aiErr(ai) {
   if (/400|401|403/.test(e)) return 'AI: คีย์ Gemini ไม่ถูกต้อง ลองขอคีย์ใหม่';
   if (/404/.test(e)) return 'AI: รุ่น AI ใช้ไม่ได้ (ต้องอัปเดต Code.gs)';
   if (e === 'parse') return 'AI: อ่านคำตอบไม่ได้';
+  if (/unknown/.test(e)) return 'ต้องอัปเดต Code.gs ใน Apps Script ก่อน';
   return 'AI: ' + e;
 }
 let lastAiErr = '';
@@ -457,7 +459,16 @@ async function enrich(rec, cv) {
   ['name', 'brand', 'size'].forEach(k => { if (!u[k]) u[k] = String(g[k] || '').trim() || (off && off[k]) || ''; });
   if (!u.category) u.category = String(g.category || '').trim();
   if (!u.marketPrice) u.marketPrice = String(g.marketPrice || '').trim();
+  if (!u.name && u.code) await webFill(u);
   return u;
+}
+/** nothing on the label/OFF: let AI search Google by barcode */
+async function webFill(o) {
+  const w = await call('aiSearch', o.code).catch(e => ({error: e.message}));
+  if (w && w.error) { lastAiErr = aiErr(w); return; }
+  if (!w) return;
+  ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => { if (!o[k]) o[k] = String(w[k] || '').trim(); });
+  if (o.name && !/เว็บ/.test(o.note || '')) o.note = ((o.note || '') + ' ข้อมูลจากเว็บ (AI) ตรวจอีกที').trim();
 }
 async function quickAdd(code, hit) {
   if (working.has(code)) return;
@@ -511,7 +522,9 @@ async function savePending(p, code, quiet) {
     const o = {code: code || (rc.length >= 8 && validEan(rc) ? rc : ''), thumb: p.thumb};
     ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => o[k] = String(g[k] || '').trim());
     if (o.code && !o.name) { const off = await call('lookup', o.code).catch(() => null); if (off) ['name', 'brand', 'size'].forEach(k => o[k] = o[k] || off[k] || ''); }
-    const why = aiErr(ai);
+    lastAiErr = '';
+    if (o.code && !o.name) await webFill(o);
+    const why = aiErr(ai) || lastAiErr;
     if (!o.name && !o.code) {
       return say(`<div class="rN">อ่านชื่อไม่ออก — ไม่ได้บันทึก</div><div class="rS">${esc(why || 'ถ่ายใกล้ๆ ให้เห็นชื่อชัดๆ แล้วกด 📸 ใหม่')}</div>`, quiet ? 'รูปก่อนหน้าอ่านชื่อไม่ออก ไม่ได้บันทึก' : '');
     }
@@ -578,8 +591,13 @@ async function codeChanged(fetchInfo) {
   try {
     const r = await call('lookup', c);
     if (seq !== lookSeq || $('f_code').value.trim() !== c) return;
-    if (r) { ['name', 'brand', 'size'].forEach(k => { if (r[k] && !$('f_' + k).value.trim()) $('f_' + k).value = r[k]; }); h.textContent = '✓ เจอข้อมูลจากฐานข้อมูลออนไลน์ ตรวจแล้วใส่ราคาได้เลย'; }
-    else h.textContent = 'ไม่เจอข้อมูลออนไลน์ — ถ่ายรูปฉลากให้ AI อ่าน หรือพิมพ์เอง';
+    if (r) { ['name', 'brand', 'size'].forEach(k => { if (r[k] && !$('f_' + k).value.trim()) $('f_' + k).value = r[k]; }); h.textContent = '✓ เจอข้อมูลจากฐานข้อมูลออนไลน์ ตรวจแล้วใส่ราคาได้เลย'; return; }
+    h.innerHTML = '<span class="spin" style="border-color:#ccc;border-top-color:#555"></span>AI กำลังค้นหาจากเว็บ…';
+    const o = {code: c}; lastAiErr = '';
+    await webFill(o);
+    if (seq !== lookSeq || $('f_code').value.trim() !== c) return;
+    if (o.name) { ['name', 'brand', 'size', 'category', 'marketPrice'].forEach(k => { if (o[k] && !$('f_' + k).value.trim()) $('f_' + k).value = o[k]; }); h.textContent = '✓ AI เจอข้อมูลจากเว็บ — ตรวจให้ถูกก่อนบันทึก'; }
+    else h.textContent = (lastAiErr ? lastAiErr + ' — ' : 'ไม่เจอข้อมูลออนไลน์ — ') + 'ถ่ายรูปฉลากให้ AI อ่าน หรือพิมพ์เอง';
   } catch (e) { if (seq === lookSeq) h.textContent = ''; }
 }
 $('f_code').addEventListener('change', () => codeChanged(true));
