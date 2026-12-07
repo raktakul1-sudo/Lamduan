@@ -69,6 +69,7 @@ button{cursor:pointer;border:0;background:none}
 #addBar span{display:block;font-size:12px;font-weight:500;opacity:.75;margin-top:2px}
 #scan.adding #scanHint{bottom:calc(92px + env(safe-area-inset-bottom))}
 #scan.adding #res{bottom:calc(86px + env(safe-area-inset-bottom))}
+.stp{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--y);color:#111;font-weight:900;margin-right:6px}
 /* sheet */
 .dim{position:fixed;inset:0;background:#0007;z-index:30;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:#fff;width:100%;max-width:560px;max-height:94vh;overflow:auto;border-radius:22px 22px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
@@ -335,8 +336,9 @@ function beep() {
 }
 async function openScan(mode) {
   scanMode = mode;
-  $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : mode === 'add' ? 'เพิ่มสินค้า' : 'สแกนรหัส';
-  $('scanHint').textContent = mode === 'add' ? '① กด 📸 ถ่ายหน้าสินค้า  ② เล็งบาร์โค้ด — ระบบจับเอง' : 'เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ';
+  $('scanTitle').textContent = mode === 'check' ? 'เช็คราคา' : 'สแกนรหัส';
+  $('scanHint').textContent = 'เล็งบาร์โค้ดหรือ QR ให้อยู่ในกรอบ';
+  if (mode === 'add') setStep(1);
   $('addBar').classList.toggle('hide', mode !== 'add');
   $('scan').classList.toggle('adding', mode === 'add');
   $('res').className = ''; $('scanMsg').classList.add('hide');
@@ -348,11 +350,12 @@ async function openScan(mode) {
   try {
     qr = qr || new Html5Qrcode('reader', {formatsToSupport: FORMATS(), verbose: false,
       experimentalFeatures: {useBarCodeDetectorIfSupported: true}});
-    await qr.start({facingMode: 'environment'}, {
-      fps: 15,
-      qrbox: (w, h) => ({width: Math.floor(w * .84), height: Math.floor(Math.min(h * .42, w * .7))}),
+    const cfg = {fps: 15};
+    // check mode: aiming frame. add mode: whole view (the same view is used for the product photo)
+    if (mode !== 'add') cfg.qrbox = (w, h) => ({width: Math.floor(w * .84), height: Math.floor(Math.min(h * .42, w * .7))});
+    await qr.start({facingMode: 'environment'}, Object.assign(cfg, {
       videoConstraints: {facingMode: 'environment', width: {ideal: 1280}, height: {ideal: 720}}
-    }, onCode, () => {});
+    }), onCode, () => {});
     running = true;
     try { await qr.applyVideoConstraints({advanced: [{focusMode: 'continuous'}]}); } catch (e) {}
     let torchOk = false;
@@ -468,6 +471,11 @@ async function quickAdd(code, hit) {
 }
 /* step 1: 📸 product photo (AI starts reading at once) → step 2: aim at the barcode, it is picked up live and joined to the photo */
 let pend1 = null;
+function setStep(n) {
+  $('scanTitle').innerHTML = n === 1 ? '<span class="stp">1</span> ถ่ายหน้าสินค้า' : '<span class="stp">2</span> เล็งบาร์โค้ด / QR';
+  $('scanHint').textContent = n === 1 ? 'หันหน้าสินค้าเข้ากล้อง แล้วกด 📸 (มีบาร์โค้ดอย่างเดียวก็เล็งได้เลย)' : 'พลิกสินค้า เล็งบาร์โค้ด — ระบบจับเองไม่ต้องกด';
+  $('photoB').innerHTML = n === 1 ? '📸 ถ่ายรูปสินค้า<span>ขั้นที่ 1</span>' : '📸 ถ่ายชิ้นใหม่<span>ชิ้นนี้ไม่มีบาร์โค้ด</span>';
+}
 function shot() {
   if (!running) return;
   if (!info.hasKey) { toast('ใส่ Gemini key ใน ⚙ ตั้งค่า ก่อน'); return; }
@@ -476,13 +484,14 @@ function shot() {
   if (pend1) { const old = pend1; pend1 = null; savePending(old, '', true); } // previous photo had no barcode
   const key = 's' + Date.now(), thumb = shrink(cv, 96, .7, true);
   pend1 = {key, thumb, aiP: call('aiRead', shrink(cv, 1280, .82).split(',')[1], '').catch(e => ({error: e.message}))};
-  cardKey = key; lastCode = '';
+  cardKey = key; lastCode = ''; setStep(2);
   card(key, `<div class="rTop"><div class="th" style="background-image:url('${thumb}')"></div>
     <div><div class="rN">✓ ได้รูปแล้ว</div><div class="rS"><b>ขั้นที่ 2:</b> เล็งบาร์โค้ด / QR ของชิ้นนี้ ระบบจับเอง</div></div></div>
     <div class="rBt"><button data-nocode="${key}">ไม่มีบาร์โค้ด — บันทึกเลย</button></div>`);
 }
 async function savePending(p, code, quiet) {
   const key = p.key;
+  if (!pend1) setStep(1);
   const say = (html, text) => { if (cardKey === key && !$('scan').classList.contains('hide')) card(key, html); else if (text) toast(text, 3500); };
   card(key, `<div class="rTop"><div class="th" style="background-image:url('${p.thumb}')"></div><div><div class="rN">${spinDark}กำลังบันทึก…</div><div class="rS">${code ? esc(code) + ' · ' : ''}AI กำลังอ่านชื่อ</div></div></div>`);
   try {
